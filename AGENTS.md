@@ -3,14 +3,16 @@
 A physical-modeling voice synthesizer: a Rust engine (wasm in an AudioWorklet, native for tests
 and the CLI) under a React UI. The engine is CHIMERA's (github.com/jamesondh/chimera-vocal-synth,
 imported at `bd269c5`), unchanged, and still named `chimera` in the crates; the interface is
-Xvocal's: a light dashboard, in Japanese and English. See the README (in Japanese).
+Xvocal's: a light dashboard, in Japanese and English. See the README.
 
 ## Working here
 
 - Do what was asked, the simplest way. Side work nobody asked for (experiments, tooling, paid
   runs) is a proposal with its cost. If the work grows well past the estimate, stop and say so.
-- Weigh every feature against README → ビジョンとスコープ (vision and scope); anything outside it
-  is a proposal with its cost, not work to do.
+- Weigh every feature against README → Vision & scope; anything outside it is a proposal with
+  its cost, not work to do.
+- `README.md` is in English and is the source; `README.ja.md` is its Japanese translation.
+  Change both together.
 - Before repeating or reversing earlier work, read its history (`git log -- <path>`, `git log -S`).
 - Commit small. The subject names what changed and the trap, in searchable words; the body gives
   the why, what you ruled out, what you ran (with numbers) and what you didn't test.

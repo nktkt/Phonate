@@ -5,7 +5,7 @@ your agent; [AGENTS.md](AGENTS.md) holds the rules for the code itself.
 
 ## Start from the vision
 
-[README → ビジョンとスコープ](README.md#ビジョンとスコープ) (vision and scope) decides what gets merged. Work outside it is
+[README → Vision & scope](README.md#vision--scope) decides what gets merged. Work outside it is
 declined however well it's built: a new mode that isn't the voice, an export pipeline, tooling for
 one person's workflow, a sequencer. If you're unsure whether an idea fits, open an issue or a draft
 PR and ask before you build much.
