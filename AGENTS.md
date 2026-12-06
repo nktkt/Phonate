@@ -80,6 +80,10 @@ Phonate's: a light dashboard, in Japanese and English. See the README.
 - **The browser tools read the interface in English** (`locale: "en-US"`), and reach a tab through
   the drawer in a narrow window. A hidden name fails the lint: give the control an `aria-label`
   rather than visually hidden text.
+- **No layout takes its width from a form control's own.** A text box is as wide as 20 characters
+  measure on the system it runs on: wider on Linux and Android than on macOS, where the search
+  box fitted a phone and CI's page was 39 px too wide. Give it `width: 0` and let it grow, or a
+  set width. Check: `bun run lint:layout` (its view with a 60-character search box), on any system.
 - **Nothing copyrighted goes in git.** `public/shows/` is gitignored; never ship CSD audio or
   anything derived from it.
 - **Voice tuning follows `docs/hill-climb/README.md`** and never edits its judges.

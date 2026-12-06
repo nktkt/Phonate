@@ -2822,6 +2822,9 @@ body {
 
 .main {
   display: grid;
+  /* one column, as wide as the main column and no wider: left to itself (auto) it grew to the
+     widest thing the top bar or the wall could not shrink, and a phone's page scrolled sideways */
+  grid-template-columns: minmax(0, 1fr);
   /* the wall fills the window under the top bar, and grows (the page scrolls) when a short
      window can't fit what the cards hold */
   grid-template-rows: auto minmax(min-content, 1fr);
@@ -3170,7 +3173,11 @@ body {
 .search input[type="text"],
 .search input[type="text"]:hover,
 .search input[type="text"]:focus {
-  flex: 1 1 auto;
+  /* takes the room the field has, and asks for none of its own: a text box's own width is 20
+     characters as the system measures them (166 px on macOS, 186 px on Linux and Android), and
+     the top bar was 39 px too wide for a 375 px phone there */
+  flex: 1 1 0;
+  width: 0;
   min-width: 0;
   height: 100%;
   padding: 0;

@@ -443,6 +443,15 @@ async function main() {
       await mode(m);
       await check(m);
     }
+    // A text box is as wide as 20 characters measure on the system it runs on (166 px on macOS, 186 px
+    // on Linux and Android), and the top bar once took the search box's: a phone's page was 39 px too
+    // wide on Linux only. Asked here on any system, of a box three times as wide.
+    const search = page.locator(".search input");
+    if (await search.count()) {
+      await search.evaluate((i) => i.setAttribute("size", "60"));
+      await check(`${modes[modes.length - 1]}, a search box 60 characters wide`);
+      await search.evaluate((i) => i.removeAttribute("size"));
+    }
     // each tab's main button starts the audio: Play's breathes (then stop breathing). The plugin's
     // voice is already running.
     if (!plugin) {
