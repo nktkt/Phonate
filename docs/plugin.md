@@ -1,5 +1,10 @@
 # CHIMERA as a plugin
 
+> **Xvocal:** this is CHIMERA's design document, kept as it was. The plugin's source is here
+> (`crates/chimera-plugin/`), but Xvocal does not ship it: the release workflow, the installer
+> (`public/install.sh`) and the download page (`public/plugin/`) this document names are not in
+> this repository, and the plugin has not been built or tested with the new interface.
+
 *Design, 2026-11-08. The spike (`crates/chimera-plugin`, November 2026) proved the webview works
 inside FL Studio on macOS: typing, parameters both ways, two instances, reopening the window.*
 

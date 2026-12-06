@@ -1,14 +1,16 @@
-# CHIMERA
+# Xvocal
 
 A physical-modeling voice synthesizer: a Rust engine (wasm in an AudioWorklet, native for tests
-and the CLI) under a React UI. See the README.
+and the CLI) under a React UI. The engine is CHIMERA's (github.com/jamesondh/chimera-vocal-synth,
+imported at `bd269c5`), unchanged, and still named `chimera` in the crates; the interface is
+Xvocal's: a light dashboard, in Japanese and English. See the README (in Japanese).
 
 ## Working here
 
 - Do what was asked, the simplest way. Side work nobody asked for (experiments, tooling, paid
   runs) is a proposal with its cost. If the work grows well past the estimate, stop and say so.
-- Weigh every feature against README → Vision & scope; anything outside it is a proposal with
-  its cost, not work to do.
+- Weigh every feature against README → ビジョンとスコープ (vision and scope); anything outside it
+  is a proposal with its cost, not work to do.
 - Before repeating or reversing earlier work, read its history (`git log -- <path>`, `git log -S`).
 - Commit small. The subject names what changed and the trap, in searchable words; the body gives
   the why, what you ruled out, what you ran (with numbers) and what you didn't test.
@@ -25,13 +27,17 @@ and the CLI) under a React UI. See the README.
   `crates/chimera-plugin/`: CLAP, VST3 and AU (`docs/plugin.md`).
 - `src/wasm/`: the UI's facade over the engine. `src/worklet/`: the AudioWorklet. `src/ui/`: React
   and the canvas renderers. `src/song/`: Sing's tunes, fitting words to them, clip recording.
+- `src/ui/i18n.ts`: the interface's language (`t()`); `src/ui/locales/ja.ts`: the Japanese table.
+  `src/ui/App.tsx`: the shell (sidebar, top bar, search). `src/ui/styles.css`: CHIMERA's layout
+  rules first, then the light theme (from "Xvocal: the light interface"), which overrides them.
 - `src/rig/`: a body the 3D head can be worn on (`docs/rig.md`); `rig.html` is its dev playground
   (wireframe and nerve x-ray), and `tools/rig/gen-body.ts` makes its mesh
   (`src/rig/body.rig.bin`: generated, never edited).
 - `tests/`: bun tests on the wasm build. `tools/`: e2e, layout lint, spectrogram, speech judges
   (`asr/` Whisper, `tsp/` the real speakers' data).
-- `docs/`: architecture, the engine contract (`rust-engine.md`), the UI look, the singer and
-  speech judges, the hill-climb rules, and how a language plugs in (`language-front-ends.md`).
+- `docs/`: architecture, the engine contract (`rust-engine.md`), the singer and speech judges, the
+  hill-climb rules, and how a language plugs in (`language-front-ends.md`). `ui-redesign.md` and
+  `mockups/` are CHIMERA's vector display, kept as history: not this interface.
 
 ## Rules
 
@@ -57,9 +63,21 @@ and the CLI) under a React UI. See the README.
 - **On a phone, everything you touch comes before everything you only watch.** The head stays
   first; a screen with nothing to touch (a chart, the tube, the folds) is `<Screen watch>` and goes
   below the tab's controls in its phone layout. Check: `bun run lint:layout`.
-- **Text is readable: Hershey Medium, 11 px or larger, never in a line colour (`--blue-dim`,
-  `--blue-mid`, `--frame`) or dimmed by opacity** (`docs/ui-redesign.md` → Type). Check:
-  `bun run lint:layout` fails text under 11 px.
+- **Text is readable: 11 px or larger, in an ink (`--ink`, `--label`, `--label-quiet`, 4.5:1 or
+  more on white), never in a border colour (`--border`, `--border-weak`, `--blue-mid`) or dimmed
+  by opacity.** Check: `bun run lint:layout` fails text under 11 px.
+- **Every string on screen goes through `t()` and has a Japanese entry**, canvas labels and the
+  names the engine gives (creatures, drums, tunes) included; write it in English where it is used.
+  A component calls `useLocale()` to redraw when the language changes. Check:
+  `bun test tests/i18n.test.ts`.
+- **A tab's layout asks for the main column's width (`@container main`), not the window's**: beside
+  the sidebar the wall is narrower than the window, and a `@media` width there breaks at the wrong
+  size. The shell itself (sidebar, rail, drawer) is `@media`. Check: `bun run lint:layout`.
+- **Every tab fits a 1728 x 808 window without scrolling.** The top bar and the cards' padding are
+  as small as they are for this. Check: `bun run lint:layout` (its `fit` view).
+- **The browser tools read the interface in English** (`locale: "en-US"`), and reach a tab through
+  the drawer in a narrow window. A hidden name fails the lint: give the control an `aria-label`
+  rather than visually hidden text.
 - **Nothing copyrighted goes in git.** `public/shows/` is gitignored; never ship CSD audio or
   anything derived from it.
 - **Voice tuning follows `docs/hill-climb/README.md`** and never edits its judges.
@@ -72,7 +90,8 @@ and the CLI) under a React UI. See the README.
 | `crates/chimera/` sound | re-bless goldens (above); `cargo run --release -q -p chimera --example bench` against the previous commit |
 | `crates/chimera-wasm/`, `src/wasm/`, `src/worklet/`, `src/main.tsx` | `bun run build && bun run preview`, then `bun tools/e2e.ts` |
 | `src/ui/`, `src/show/`, CSS | `bun run lint:layout` |
+| a string on screen, `src/ui/locales/` | `bun test tests/i18n.test.ts` |
 | `src/rig/`, `src/ui/render/anatomy3d.ts`, `beams3d.ts` | `bun test tests/rig.test.ts`; look at `/rig.html` in `bun run dev` |
 | `crates/chimera-plugin/`, `src/audio/`, `src/ui/store.ts`, `src/ui/singing.ts`, `src/ui/speech.ts`, `src/ui/pluginState.ts` | `bun run build`, `cargo build -p chimera-plugin --release --example ui_harness`, then `bun tools/plugin-e2e.ts` |
 | the plugin's page or CSS | the harness (above), then `bun tools/layout-lint.ts --plugin --url http://127.0.0.1:8549/` |
-| the plugin, on a branch that builds on CI | read the REAPER group in the run's log, screenshots included (`docs/plugin.md`, "Testing in a host") |
+| the plugin in a host | nothing here builds it on CI (CHIMERA's `plugin.yml` workflow isn't in this repository): test by hand (`docs/plugin.md`, "Testing in a host") |

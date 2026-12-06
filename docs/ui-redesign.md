@@ -1,6 +1,8 @@
 # UI redesign: the vector display (issue #2)
 
-> Note: the design language (vector display) is settled; the look within it can still evolve. See README → Vision & scope.
+> Note: this is CHIMERA's vector display, the look Xvocal started from. Xvocal's interface is a
+> light dashboard instead (README → CHIMERA との違い); this page and `docs/mockups/` are kept as
+> history, and nothing here is a rule for the current interface.
 
 The approved mockups are in `docs/mockups/` (open `index.html`). This plan says how to build them into the app on top of the Rust engine. The look is settled; this is about how to get there without breaking the instrument.
 

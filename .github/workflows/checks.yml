@@ -1,7 +1,7 @@
 name: checks
 
 # The checks AGENTS.md asks of every change, on every PR (forks included) and on main:
-# tests, typecheck, layout lint, and the browser e2e. The plugin has its own workflow (plugin.yml).
+# tests, typecheck, layout lint, and the browser e2e.
 on:
   pull_request:
   push:
