@@ -56,7 +56,9 @@ Phonate's: a light dashboard, in Japanese and English. See the README.
 - **`*.generated.json` tables are regenerated (`chimera calibrate`, `tools/gen-*`), never edited.**
   Vowel calibration isn't bit-reproducible, so rerun it only when the formants should move.
 - **`src/wasm/chimera.wasm` is a gitignored build product.** After a Rust change, `bun test tests`
-  alone tests the old engine: use `bun run test`. Don't share a cargo `target/` between checkouts.
+  alone tests the old engine: use `bun run test`. Don't share a cargo `target/` between checkouts,
+  and `cargo clean` after moving or renaming one: the binaries keep the old folder's path (the CLI
+  looks for `public/data` there, and the layout lint's duet fails to render).
 - **Gesture records are defined twice**, in `crates/chimera-wasm/src/lib.rs` and
   `src/wasm/wire.ts`. Change both and bump `LAYOUT_VERSION`.
 - **The wasm loads before the UI.** A module that calls the engine at import must not be reachable
@@ -78,8 +80,9 @@ Phonate's: a light dashboard, in Japanese and English. See the README.
 - **Every tab fits a 1728 x 808 window without scrolling.** The top bar and the cards' padding are
   as small as they are for this. Check: `bun run lint:layout` (its `fit` view).
 - **The browser tools read the interface in English** (`locale: "en-US"`), and reach a tab through
-  the drawer in a narrow window. A hidden name fails the lint: give the control an `aria-label`
-  rather than visually hidden text.
+  the drawer in a narrow window, then wait for the drawer to be gone, not for a time (CI draws the
+  slide slowly, and measured the sidebar lying over the page). A hidden name fails the lint: give
+  the control an `aria-label` rather than visually hidden text.
 - **No layout takes its width from a form control's own.** A text box is as wide as 20 characters
   measure on the system it runs on: wider on Linux and Android than on macOS, where the search
   box fitted a phone and CI's page was 39 px too wide. Give it `width: 0` and let it grow, or a

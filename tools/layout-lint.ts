@@ -372,7 +372,14 @@ async function main() {
       const menu = page.getByRole("button", { name: "Open the menu" });
       if (!plugin && (await menu.isVisible()) && !(await page.locator(".drawer-open").count())) await menu.click();
       await page.getByRole("radio", { name: new RegExp(`^${m}$`, "i") }).click();
-      await page.waitForTimeout(260); // the drawer slides shut
+      // the drawer slides shut: wait for it to be gone, not for a time. A busy machine (CI) had drawn
+      // one frame of the slide 260 ms later, and the sidebar was measured lying over the page
+      await page.waitForFunction(() => {
+        const s = document.querySelector(".sidebar");
+        if (!s) return true;
+        const cs = getComputedStyle(s);
+        return cs.position !== "fixed" || (cs.visibility === "hidden" && !document.querySelector(".drawer-open"));
+      });
     };
     // every encoder shown, turned to each end and back: its readout must not move (a "0" turned to
     // "+1" once dropped the unit to a second line, and the screen under it jumped)

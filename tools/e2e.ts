@@ -21,11 +21,19 @@ const logs: string[] = [];
 /**
  * Go to a tab. In a narrow window the tabs are in the drawer behind the menu button; choosing one
  * shuts it. (Asked of the drawer's state, not of what is visible: a drawer sliding shut still is.)
+ * Returns once the drawer is gone: what comes next may click by coordinates, and a busy machine
+ * takes longer than the slide's 200 ms to draw it.
  */
 async function tab(page: Page, name: string) {
   const menu = page.getByRole("button", { name: "Open the menu" });
   if ((await menu.isVisible()) && !(await page.locator(".drawer-open").count())) await menu.click();
   await page.getByRole("radio", { name, exact: true }).click();
+  await page.waitForFunction(() => {
+    const s = document.querySelector(".sidebar");
+    if (!s) return true;
+    const cs = getComputedStyle(s);
+    return cs.position !== "fixed" || (cs.visibility === "hidden" && !document.querySelector(".drawer-open"));
+  });
 }
 async function run(viewport: { width: number; height: number }, tag: string) {
   const page = await browser.newPage({ locale: "en-US", viewport, deviceScaleFactor: 1 });
