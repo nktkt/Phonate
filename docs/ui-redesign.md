@@ -1,6 +1,6 @@
 # UI redesign: the vector display (issue #2)
 
-> Note: this is CHIMERA's vector display, the look Xvocal started from. Xvocal's interface is a
+> Note: this is CHIMERA's vector display, the look Phonate started from. Phonate's interface is a
 > light dashboard instead (README → What's different from CHIMERA); this page and `docs/mockups/` are kept as
 > history, and nothing here is a rule for the current interface.
 

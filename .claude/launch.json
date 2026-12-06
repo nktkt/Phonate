@@ -2,7 +2,7 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "xvocal",
+      "name": "phonate",
       "runtimeExecutable": "bunx",
       "runtimeArgs": [
         "vite",
@@ -12,7 +12,7 @@
       "port": 5317
     },
     {
-      "name": "xvocal-preview",
+      "name": "phonate-preview",
       "runtimeExecutable": "bunx",
       "runtimeArgs": [
         "vite",

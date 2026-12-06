@@ -75,7 +75,7 @@ export class Clip {
         const k = Math.min(W / sw, (H - FOOT) / sh);
         ctx.drawImage(src, (W - sw * k) / 2, (H - FOOT - sh * k) / 2, sw * k, sh * k);
       }
-      label(ctx, "Xvocal", W / 2, H - FOOT / 2, { size: 30, color: V.blue, weight: "m", align: "center" });
+      label(ctx, "Phonate", W / 2, H - FOOT / 2, { size: 30, color: V.blue, weight: "m", align: "center" });
       this.raf = requestAnimationFrame(draw);
     };
     draw();

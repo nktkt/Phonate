@@ -1,11 +1,11 @@
-# Xvocal
+# Phonate
 
 **English** | [日本語](README.ja.md)
 
 A physical-modeling voice synthesizer in the browser. Every sound comes from a simulated airway
 (lungs, vocal folds or syrinx, a branched vocal tract, lips, nose), not from samples.
 
-Xvocal starts from [CHIMERA](https://github.com/jamesondh/chimera-vocal-synth) (by Jameson Hodge,
+Phonate starts from [CHIMERA](https://github.com/jamesondh/chimera-vocal-synth) (by Jameson Hodge,
 MIT licensed), with the interface redesigned and shown in Japanese or English. The voice engine
 (Rust, compiled to WebAssembly for an AudioWorklet in the browser) is CHIMERA's, unchanged.
 
@@ -128,7 +128,7 @@ language changed.
 - [docs/rig.md](docs/rig.md): the body the 3D head can be worn on.
   [docs/plugin.md](docs/plugin.md): the plugin.
 - [docs/ui-redesign.md](docs/ui-redesign.md) and [docs/mockups/](docs/mockups/): CHIMERA's
-  vector display. Xvocal's interface is a different one; these are kept as history.
+  vector display. Phonate's interface is a different one; these are kept as history.
 
 Contributing: see [CONTRIBUTING.md](CONTRIBUTING.md). Agents: see [AGENTS.md](AGENTS.md).
 

@@ -199,7 +199,7 @@ function SingActions() {
             if (!c || recorder.current !== c) return;
             recorder.current = null;
             setRecording(false);
-            c.stop(`xvocal-${id}`)
+            c.stop(`phonate-${id}`)
               .then((file) => take.current === k && setClip({ file, url: URL.createObjectURL(file) }))
               .catch((e) => console.warn("Record video:", e));
           },

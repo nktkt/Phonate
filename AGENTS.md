@@ -1,9 +1,9 @@
-# Xvocal
+# Phonate
 
 A physical-modeling voice synthesizer: a Rust engine (wasm in an AudioWorklet, native for tests
 and the CLI) under a React UI. The engine is CHIMERA's (github.com/jamesondh/chimera-vocal-synth,
 imported at `bd269c5`), unchanged, and still named `chimera` in the crates; the interface is
-Xvocal's: a light dashboard, in Japanese and English. See the README.
+Phonate's: a light dashboard, in Japanese and English. See the README.
 
 ## Working here
 
@@ -31,7 +31,7 @@ Xvocal's: a light dashboard, in Japanese and English. See the README.
   and the canvas renderers. `src/song/`: Sing's tunes, fitting words to them, clip recording.
 - `src/ui/i18n.ts`: the interface's language (`t()`); `src/ui/locales/ja.ts`: the Japanese table.
   `src/ui/App.tsx`: the shell (sidebar, top bar, search). `src/ui/styles.css`: CHIMERA's layout
-  rules first, then the light theme (from "Xvocal: the light interface"), which overrides them.
+  rules first, then the light theme (from "Phonate: the light interface"), which overrides them.
 - `src/rig/`: a body the 3D head can be worn on (`docs/rig.md`); `rig.html` is its dev playground
   (wireframe and nerve x-ray), and `tools/rig/gen-body.ts` makes its mesh
   (`src/rig/body.rig.bin`: generated, never edited).

@@ -1,4 +1,4 @@
-# Xvocal
+# Phonate
 
 [English](README.md) | **日本語**
 
@@ -121,7 +121,7 @@ bun tools/spectrogram.ts in.wav out.png
   実際の歌声・話し声との比較。[docs/hill-climb/](docs/hill-climb/): 声の調整の手順と記録。
 - [docs/rig.md](docs/rig.md): 3D の頭部を載せる体。[docs/plugin.md](docs/plugin.md): プラグイン。
 - [docs/ui-redesign.md](docs/ui-redesign.md) と [docs/mockups/](docs/mockups/): CHIMERA の
-  ベクター表示の設計。Xvocal の画面はこれとは別物で、経緯として残しています。
+  ベクター表示の設計。Phonate の画面はこれとは別物で、経緯として残しています。
 
 コントリビュート: [CONTRIBUTING.md](CONTRIBUTING.md)。エージェント向け: [AGENTS.md](AGENTS.md)。
 

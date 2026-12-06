@@ -2771,7 +2771,7 @@ html.in-browser .resize-grip {
 }
 
 /* =====================================================================================
-   Xvocal: the light interface. A dark sidebar (the tabs, the voice type, the engine's load)
+   Phonate: the light interface. A dark sidebar (the tabs, the voice type, the engine's load)
    beside a white top bar and a column of cards. Later rules here override the ones above,
    which still hold each tab's layout.
    ===================================================================================== */

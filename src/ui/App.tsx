@@ -29,7 +29,7 @@ import { MODES, PLUGIN_MODES } from "./modes.ts";
 import { LOCALES, t, useI18n, useLocale } from "./i18n.ts";
 
 /** where the source lives (the sidebar's link); empty hides the link */
-const REPO_URL: string = "https://github.com/nktkt/Xvocal";
+const REPO_URL: string = "https://github.com/nktkt/Phonate";
 
 // three.js only loads when the 3D view is first shown
 const AnatomyView3D = lazy(() => import("./components/AnatomyView3D.tsx").then((m) => ({ default: m.AnatomyView3D })));
@@ -118,7 +118,7 @@ function Sidebar(props: { onNavigate: () => void }) {
     <aside className="sidebar" aria-label={t("Navigation")}>
       <div className="sb-brand">
         <Logo />
-        <span className="wordmark">Xvocal</span>
+        <span className="wordmark">Phonate</span>
       </div>
       <SidebarAction />
       <div className="sb-scroll">
@@ -223,7 +223,7 @@ function PluginTopBar() {
     <header className="topbar">
       <div className="brand">
         <Logo size={22} />
-        <span className="wordmark">Xvocal</span>
+        <span className="wordmark">Phonate</span>
       </div>
       <Segmented<Mode> label={t("Mode")} value={mode} onChange={setMode} options={PLUGIN_MODES.map((v) => ({ value: v, label: t(MODES.find((m) => m.value === v)!.label) }))} />
       <div className="topbar-right">

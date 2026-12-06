@@ -19,7 +19,7 @@ export const LOCALES: { value: Locale; label: string; name: string }[] = [
   { value: "ja", label: "日本語", name: "日本語" },
 ];
 
-const KEY = "xvocal.locale";
+const KEY = "phonate.locale";
 const TABLES: Record<Locale, Record<string, string> | null> = { ja, en: null };
 
 const isLocale = (v: unknown): v is Locale => v === "ja" || v === "en";
