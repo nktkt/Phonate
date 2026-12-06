@@ -5,7 +5,8 @@ import { useStore } from "../store.ts";
 import { useModel } from "../useModel.ts";
 import { VoiceModel } from "../analysis.ts";
 import { TEXT, V, heat, pressureLevel } from "../colors.ts";
-import { beam, beamPts, label, LABEL_MIN, type Pt, seg } from "../render/vector.ts";
+import { beam, beamPts, label, LABEL_MIN, labelWidth, type Pt, seg } from "../render/vector.ts";
+import { t } from "../i18n.ts";
 
 /**
  * The simulated tube as a wireframe: one ring per section (diameter from the area function),
@@ -60,8 +61,8 @@ export function TubeView() {
       p.lineTo(jx + nLen, nTop + off);
       beam(ctx, p, nc, 1, { dash });
     }
-    label(ctx, "NOSE", jx + nLen + 6, nTop + 3, { size: LABEL_MIN, color: TEXT.secondary, ls: 0.16 });
-    label(ctx, open ? `VELUM OPEN ${velum.toFixed(2)} CM²` : "VELUM SHUT", jx, nTop - 12, { size: LABEL_MIN, color: TEXT.secondary, ls: 0.16, align: "center" });
+    label(ctx, t("Nose"), jx + nLen + 6, nTop + 3, { size: LABEL_MIN, color: TEXT.secondary, ls: 0.16 });
+    label(ctx, open ? t("Velum open {v} cm²", { v: velum.toFixed(2) }) : t("Velum shut"), jx, nTop - 12, { size: LABEL_MIN, color: TEXT.secondary, ls: 0.16, align: "center" });
 
     // silhouette and rings
     const top: Pt[] = [[x0, axisY - 3], ...secs.map((q) => [q.x, axisY - q.r] as Pt), [x1, axisY - secs[secs.length - 1].r]];
@@ -78,11 +79,11 @@ export function TubeView() {
 
     // landmarks
     const f = m.frame(tele ? VoiceModel.articFromArray(tele.t.artic) : st.artic);
-    const marks: [number, string][] = [[0, "GLOTTIS"], [phLen, "VELUM"], [f.teethS, "TEETH"], [total, "LIPS"]];
+    const marks: [number, string][] = [[0, t("Glottis")], [phLen, t("Velum")], [f.teethS, t("Teeth")], [total, t("Lips")]];
     let lastRight = -Infinity;
     for (const [s, name] of marks) {
       const x = x0 + s * sx;
-      const tw = name.length * 9 * 0.78;
+      const tw = labelWidth(ctx, name, { size: LABEL_MIN });
       const lx = Math.min(w - tw - 2, Math.max(2, x - tw / 2));
       if (lx < lastRight + 8) continue;
       lastRight = lx + tw;
@@ -90,5 +91,5 @@ export function TubeView() {
       label(ctx, name, lx, h - 9, { size: LABEL_MIN, color: TEXT.secondary, ls: 0.16 });
     }
   });
-  return <canvas ref={ref} className="instrument-canvas" aria-label="Area function of the simulated tube, lit by sound pressure" role="img" />;
+  return <canvas ref={ref} className="instrument-canvas" aria-label={t("Area function of the simulated tube, lit by sound pressure")} role="img" />;
 }

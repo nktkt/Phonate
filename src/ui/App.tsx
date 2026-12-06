@@ -21,7 +21,15 @@ import type { Mode } from "./store.ts";
 import type { BodyName } from "../worklet/protocol.ts";
 import { BodyPad } from "./components/BodyPad.tsx";
 import { ResizeGrip } from "./components/ResizeGrip.tsx";
-import { presetOf, PRESETS } from "./body.ts";
+import { bodyLabel, presetOf, PRESET_LABEL, PRESETS } from "./body.ts";
+import { Icon, Logo } from "./components/Icons.tsx";
+import { SearchBar } from "./components/SearchBar.tsx";
+import { usePrimaryAction } from "./primaryAction.ts";
+import { MODES, PLUGIN_MODES } from "./modes.ts";
+import { LOCALES, t, useI18n, useLocale } from "./i18n.ts";
+
+/** where the source lives (the sidebar's link); empty hides the link */
+const REPO_URL: string = "https://github.com/nktkt/Xvocal";
 
 // three.js only loads when the 3D view is first shown
 const AnatomyView3D = lazy(() => import("./components/AnatomyView3D.tsx").then((m) => ({ default: m.AnatomyView3D })));
@@ -34,13 +42,8 @@ function showId(): string | null {
   return id && /^[\w-]+$/.test(id) ? id : null;
 }
 
-function TopBar() {
-  const started = useStore((s) => s.started);
-  const volume = useStore((s) => s.volume);
-  const setVolume = useStore((s) => s.setVolume);
-  const mode = useStore((s) => s.mode);
-  const setMode = useStore((s) => s.setMode);
-  const light = useStore((s) => s.lightAudio);
+/** The simulation's share of the audio thread's time, polled; and in the plugin, why it stopped. */
+function useEngineLoad(): { load: number; stopped: string | null } {
   const [load, setLoad] = useState(0);
   const [stopped, setStopped] = useState<string | null>(null);
   useEffect(() => {
@@ -50,60 +53,189 @@ function TopBar() {
     }, 500);
     return () => clearInterval(id);
   }, []);
+  return { load, stopped };
+}
+
+const loadTitle = (light: boolean) =>
+  t("Share of the audio thread's time budget used by the simulation") + (light ? t(". This device couldn't keep up at 48 kHz, so the voice runs at 32 kHz: lighter, a little duller. Reload to try 48 kHz again.") : "");
+
+function Volume() {
+  const volume = useStore((s) => s.volume);
+  const setVolume = useStore((s) => s.setVolume);
+  return (
+    <label className="volume" title={t("Volume")}>
+      <Icon name="volume" size={18} />
+      <input type="range" aria-label={t("Volume")} min={0} max={1} step={0.01} value={volume} onChange={(e) => setVolume(Number(e.target.value))} style={{ "--pos": `${volume * 100}%` } as React.CSSProperties} />
+    </label>
+  );
+}
+
+/** The interface's language (not the language the voice reads: that is chosen beside the words). */
+function LocaleSwitch() {
+  const locale = useLocale();
+  const setLocale = useI18n((s) => s.setLocale);
+  return (
+    <div className="locale-switch" role="group" aria-label={t("Interface language")}>
+      {LOCALES.map((l) => (
+        <button key={l.value} type="button" className={l.value === locale ? "on" : ""} aria-pressed={l.value === locale} lang={l.value} title={l.name} onClick={() => setLocale(l.value)}>
+          {l.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * The sidebar's big button: the tab's own main button again (Sing, Speak, Breathe, Play beat),
+ * always in the same place. Its name says so, to tell it from the one in the tab.
+ */
+function SidebarAction() {
+  const action = usePrimaryAction((s) => s.action);
+  const starting = useStore((s) => s.starting);
+  if (!action) return <div className="sb-compose-slot" />;
+  const text = starting ? t("Starting…") : (action.busy ?? (action.playing ? t("Stop") : action.label));
+  return (
+    <button type="button" className={`sb-compose${action.playing ? " on" : ""}`} disabled={starting || !!action.busy} onClick={action.press} aria-label={t("Main action: {label}", { label: text })} title={t("Space presses it too")}>
+      <span className={`act-icon ${action.playing ? "stop" : "play"}`} aria-hidden="true" />
+      <span className="sb-label">{text}</span>
+    </button>
+  );
+}
+
+const BODY_DOT: Record<BodyName, string> = { male: "var(--primary-soft)", female: "var(--pink)", child: "var(--green)" };
+
+function Sidebar(props: { onNavigate: () => void }) {
+  const mode = useStore((s) => s.mode);
+  const setMode = useStore((s) => s.setMode);
+  const body = useStore((s) => s.body);
+  const setBody = useStore((s) => s.setBody);
+  const started = useStore((s) => s.started);
+  const light = useStore((s) => s.lightAudio);
+  const { load } = useEngineLoad();
+  const preset = presetOf(body);
+  const pct = Math.round(load * 100);
+  return (
+    <aside className="sidebar" aria-label={t("Navigation")}>
+      <div className="sb-brand">
+        <Logo />
+        <span className="wordmark">Xvocal</span>
+      </div>
+      <SidebarAction />
+      <div className="sb-scroll">
+        {/* the tabs: one is on at a time, as the radios the top bar's row of them was */}
+        <div className="sb-nav" role="radiogroup" aria-label={t("Mode")}>
+          {MODES.map((m) => (
+            <button
+              key={m.value}
+              type="button"
+              role="radio"
+              aria-checked={mode === m.value}
+              aria-label={t(m.label)}
+              className={`sb-item${mode === m.value ? " on" : ""}`}
+              title={t(m.desc)}
+              onClick={() => {
+                setMode(m.value);
+                props.onNavigate();
+              }}
+            >
+              <Icon name={m.icon} />
+              <span className="sb-label">{t(m.label)}</span>
+            </button>
+          ))}
+        </div>
+        {/* the creatures have their own bodies */}
+        <div className="sb-section" aria-disabled={mode === "bestiary" || undefined}>
+          <h2 className="sb-heading">{t("Voice type")}</h2>
+          {(Object.keys(PRESETS) as BodyName[]).map((b) => (
+            <button key={b} type="button" className={`sb-item sb-tag${preset === b ? " on" : ""}`} aria-pressed={preset === b} aria-label={t(PRESET_LABEL[b])} disabled={mode === "bestiary"} title={t(PRESET_LABEL[b])} onClick={() => setBody(PRESETS[b])}>
+              <span className="sb-dot" style={{ background: BODY_DOT[b] }} aria-hidden="true" />
+              <span className="sb-label">{t(PRESET_LABEL[b])}</span>
+            </button>
+          ))}
+          {!preset && mode !== "bestiary" && <p className="sb-note">{bodyLabel(body)}</p>}
+        </div>
+      </div>
+      <div className="sb-foot">
+        <div className="sb-meter" title={loadTitle(light)}>
+          <div className="sb-meter-row">
+            <Icon name="gauge" size={16} />
+            {/* `load` once the audio runs: the e2e and the layout lint wait for it and read the engine's load from it */}
+            {started ? (
+              // in pieces: the narrow sidebar has no room for the words, and still has to say the number and "32 kHz"
+              <span className="load">
+                <span className="sb-label">{t("Engine load")} </span>
+                {pct} %
+                {light && (
+                  <span className="load-rate">
+                    <span className="sb-label"> · </span>32 kHz
+                  </span>
+                )}
+              </span>
+            ) : (
+              <span className="load-off">{t("Audio is off")}</span>
+            )}
+          </div>
+          <div className="sb-bar" role="presentation">
+            <span style={{ width: `${started ? Math.min(100, pct) : 0}%` }} className={pct > 80 ? "hot" : ""} />
+          </div>
+        </div>
+        {REPO_URL && (
+          <a className="sb-link" href={REPO_URL} target="_blank" rel="noreferrer" aria-label={t("Source code")} title={t("Source code")}>
+            <Icon name="github" size={16} />
+            <span className="sb-label">{t("Source code")}</span>
+          </a>
+        )}
+      </div>
+    </aside>
+  );
+}
+
+/** The bar over the content: where you are, the search, and the settings that belong to no one tab. */
+function TopBar(props: { onMenu: () => void }) {
+  const mode = useStore((s) => s.mode);
+  const m = MODES.find((x) => x.value === mode)!;
+  return (
+    <header className="topbar">
+      <button type="button" className="icon-btn menu-btn" onClick={props.onMenu} aria-label={t("Open the menu")}>
+        <Icon name="menu" />
+      </button>
+      <div className="tb-title">
+        <h1>{t(m.label)}</h1>
+        <p className="tb-desc">{t(m.desc)}</p>
+      </div>
+      <SearchBar />
+      <div className="topbar-right">
+        <Volume />
+        <LocaleSwitch />
+      </div>
+    </header>
+  );
+}
+
+/** The plugin's window has no room for a sidebar: its tabs are a row in the top bar. */
+function PluginTopBar() {
+  const started = useStore((s) => s.started);
+  const mode = useStore((s) => s.mode);
+  const setMode = useStore((s) => s.setMode);
+  const light = useStore((s) => s.lightAudio);
+  const { load, stopped } = useEngineLoad();
   return (
     <header className="topbar">
       <div className="brand">
-        <span className="wordmark">Chimera</span>
-        <span className="tagline">A voice grown from a simulated airway</span>
+        <Logo size={22} />
+        <span className="wordmark">Xvocal</span>
       </div>
-      <Segmented<Mode>
-        label="Mode"
-        value={mode}
-        onChange={setMode}
-        options={
-          inPlugin
-            ? [
-                { value: "sing", label: "Sing" },
-                { value: "play", label: "Play" },
-                { value: "speak", label: "Speak" },
-                { value: "beatbox", label: "Beatbox" },
-              ]
-            : [
-                { value: "play", label: "Play" },
-                { value: "speak", label: "Speak" },
-                { value: "sing", label: "Sing" },
-                { value: "bestiary", label: "Bestiary" },
-                { value: "beatbox", label: "Beatbox" },
-              ]
-        }
-      />
+      <Segmented<Mode> label={t("Mode")} value={mode} onChange={setMode} options={PLUGIN_MODES.map((v) => ({ value: v, label: t(MODES.find((m) => m.value === v)!.label) }))} />
       <div className="topbar-right">
-        <label className="volume">
-          <span>Volume</span>
-          <input type="range" min={0} max={1} step={0.01} value={volume} onChange={(e) => setVolume(Number(e.target.value))} style={{ "--pos": `${volume * 100}%` } as React.CSSProperties} />
-        </label>
+        <Volume />
         {stopped ? (
           <span className="load error">{stopped}</span>
         ) : started ? (
-          <span className="load" title={"Share of the audio thread's time budget used by the simulation" + (light ? ". This device couldn't keep up at 48 kHz, so the voice runs at 32 kHz: lighter, a little duller. Reload to try 48 kHz again." : "")}>
-            Engine load {Math.round(load * 100)} %{light && " · 32 kHz"}
+          <span className="load" title={loadTitle(light)}>
+            {t("Engine load")} {Math.round(load * 100)} %{light && " · 32 kHz"}
           </span>
         ) : null}
-        {!inPlugin && (
-          <a className="plugin-link" href="/plugin/" title="CHIMERA as a CLAP, VST3 and AU plugin for your DAW">
-            Plugin
-          </a>
-        )}
-        {!inPlugin && (
-          <a className="repo-link" href="https://github.com/jamesondh/chimera-vocal-synth" target="_blank" rel="noreferrer" aria-label="Source code on GitHub" title="Source code on GitHub">
-            <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true">
-              <path
-                fill="currentColor"
-                d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"
-              />
-            </svg>
-          </a>
-        )}
+        <LocaleSwitch />
       </div>
     </header>
   );
@@ -115,11 +247,11 @@ function ViewToggles() {
   const bestiary = useStore((s) => s.mode === "bestiary");
   return (
     <div className="view-toggles">
-      {!bestiary && <Toggle label="3D" checked={view.threeD} onChange={(v) => setView({ threeD: v })} />}
-      <Toggle label="Sound pressure" checked={view.pressure} onChange={(v) => setView({ pressure: v })} />
-      {!bestiary && <Toggle label="Airflow" checked={view.particles} onChange={(v) => setView({ particles: v })} />}
-      <Toggle label={bestiary ? "Labels" : "Measurements"} checked={view.calipers} onChange={(v) => setView({ calipers: v })} />
-      {!bestiary && <Toggle label="Grid" checked={view.grid} onChange={(v) => setView({ grid: v })} />}
+      {!bestiary && <Toggle label={t("3D")} checked={view.threeD} onChange={(v) => setView({ threeD: v })} />}
+      <Toggle label={t("Sound pressure")} checked={view.pressure} onChange={(v) => setView({ pressure: v })} />
+      {!bestiary && <Toggle label={t("Airflow")} checked={view.particles} onChange={(v) => setView({ particles: v })} />}
+      <Toggle label={bestiary ? t("Labels") : t("Measurements")} checked={view.calipers} onChange={(v) => setView({ calipers: v })} />
+      {!bestiary && <Toggle label={t("Grid")} checked={view.grid} onChange={(v) => setView({ grid: v })} />}
     </div>
   );
 }
@@ -131,13 +263,13 @@ function BodyControl() {
   return (
     <div className="body-control">
       <Segmented<BodyName>
-        label="Body"
+        label={t("Body")}
         value={presetOf(body)}
         onChange={(b) => setBody(PRESETS[b])}
         options={[
-          { value: "male", label: "Male" },
-          { value: "female", label: "Female" },
-          { value: "child", label: "Child" },
+          { value: "male", label: t("Male") },
+          { value: "female", label: t("Female") },
+          { value: "child", label: t("Child") },
         ]}
       />
       <BodyPad />
@@ -152,7 +284,7 @@ function LeftScreen() {
   const bestiary = mode === "bestiary";
   const Face = threeD ? AnatomyView3D : AnatomyView;
   return (
-    <Screen className="left" focus lead={bestiary ? undefined : <BodyControl />} label={bestiary ? "Live creature airway" : "Live vocal tract"} tools={<ViewToggles />}>
+    <Screen className="left" focus lead={bestiary ? undefined : <BodyControl />} label={bestiary ? t("Live creature airway") : t("Live vocal tract")} tools={<ViewToggles />}>
       <Suspense fallback={null}>
         {bestiary ? <CreatureView /> : mode === "speak" ? <Face slots={speechSlots} info={speechInfo} overlay={speechWords} /> : mode === "sing" ? <Face info={singInfo} overlay={singWords} /> : mode === "beatbox" ? <Face slots={beatSlots} info={beatInfo} showFormants={false} /> : <Face />}
       </Suspense>
@@ -168,10 +300,10 @@ function PlayActions() {
   const voiced = useStore((s) => s.source.voiced);
   const setSource = useStore((s) => s.setSource);
   return (
-    <ActionBar label="Voice" onSpace={() => void toggleBreath()}>
-      <PrimaryButton label="Breathe" icon="breath" playing={hold} onClick={() => void toggleBreath()} />
+    <ActionBar label={t("Voice")} onSpace={() => void toggleBreath()} primary={{ label: t("Breathe"), playing: hold }}>
+      <PrimaryButton label={t("Breathe")} icon="breath" playing={hold} onClick={() => void toggleBreath()} />
       <Chip on={!voiced} onClick={() => setSource({ voiced: !voiced })}>
-        Whisper
+        {t("Whisper")}
       </Chip>
     </ActionBar>
   );
@@ -182,22 +314,22 @@ function PlayRight() {
   return (
     <div className="right right-play">
       <PlayActions />
-      <Screen watch className="s-tube" title="Tube" sub="Glottis to lips">
+      <Screen watch className="s-tube" title={t("Tube")} sub={t("Glottis to lips")}>
         <TubeView />
       </Screen>
-      <Screen watch className="s-folds" title="Vocal folds" sub="Slowed 100×">
+      <Screen watch className="s-folds" title={t("Vocal folds")} sub={t("Slowed 100×")}>
         <Stroboscope />
       </Screen>
-      <Screen watch className="s-spec" title="Spectrum">
+      <Screen watch className="s-spec" title={t("Spectrum")}>
         <SpectrumView />
       </Screen>
-      <Screen className="s-vowels" title="Vowels" sub="F1 / F2">
+      <Screen className="s-vowels" title={t("Vowels")} sub="F1 / F2">
         <VowelMap />
       </Screen>
-      <Screen className="s-voice" title="Voice">
+      <Screen className="s-voice" title={t("Voice")}>
         <VoiceControls />
       </Screen>
-      <Screen className="s-keys" title="Keys" sub={`${Math.round(f0)} Hz`} tools={<MidiButton />}>
+      <Screen className="s-keys" title={t("Keys")} sub={`${Math.round(f0)} Hz`} tools={<MidiButton />}>
         <Keys />
       </Screen>
     </div>
@@ -217,14 +349,38 @@ export function App() {
 
 function Wall() {
   const mode = useStore((s) => s.mode);
+  // the language: every string under here is read again when it changes
+  useLocale();
+  const [drawer, setDrawer] = useState(false);
+  // the drawer (a narrow window's sidebar) closes on Escape
+  useEffect(() => {
+    if (!drawer) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setDrawer(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [drawer]);
+  const wall = (
+    <main className={`wall wall-${mode}`}>
+      <LeftScreen />
+      {mode === "play" ? <PlayRight /> : mode === "speak" ? <SpeakRight /> : mode === "sing" ? <SingRight /> : mode === "beatbox" ? <BeatboxRight /> : <BestiaryRight />}
+    </main>
+  );
+  if (inPlugin)
+    return (
+      <div className={`app text-colors mode-${mode} in-plugin`}>
+        <PluginTopBar />
+        {wall}
+        <ResizeGrip />
+      </div>
+    );
   return (
-    <div className={`app text-colors mode-${mode}${inPlugin ? " in-plugin" : ""}`}>
-      <TopBar />
-      <main className={`wall wall-${mode}`}>
-        <LeftScreen />
-        {mode === "play" ? <PlayRight /> : mode === "speak" ? <SpeakRight /> : mode === "sing" ? <SingRight /> : mode === "beatbox" ? <BeatboxRight /> : <BestiaryRight />}
-      </main>
-      {inPlugin && <ResizeGrip />}
+    <div className={`app shell text-colors mode-${mode}${drawer ? " drawer-open" : ""}`}>
+      <Sidebar onNavigate={() => setDrawer(false)} />
+      <div className="scrim" data-layout="overlay" onClick={() => setDrawer(false)} aria-hidden="true" />
+      <div className="main">
+        <TopBar onMenu={() => setDrawer(true)} />
+        {wall}
+      </div>
     </div>
   );
 }

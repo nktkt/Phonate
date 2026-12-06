@@ -1,5 +1,6 @@
 import type { Lang } from "../../wasm/engine.ts";
 import { Chip } from "./Screen.tsx";
+import { t, useLocale } from "../i18n.ts";
 
 const LANGS: { value: Lang; label: string; name: string }[] = [
   { value: "en", label: "EN", name: "English" },
@@ -9,10 +10,11 @@ const LANGS: { value: Lang; label: string; name: string }[] = [
 
 /** The language typed words are read in: language chips for a screen's tools. `off` lights none (IPA input). */
 export function LangPick(props: { value: Lang; onChange: (l: Lang) => void; off?: boolean }) {
+  useLocale();
   return (
-    <div className="lang-pick" role="group" aria-label="Language">
+    <div className="lang-pick" role="group" aria-label={t("Language the voice reads in")}>
       {LANGS.map((l) => (
-        <Chip key={l.value} on={!props.off && props.value === l.value} onClick={() => props.onChange(l.value)} title={l.name} aria-label={l.name}>
+        <Chip key={l.value} on={!props.off && props.value === l.value} onClick={() => props.onChange(l.value)} title={t(l.name)} aria-label={t(l.name)}>
           {l.label}
         </Chip>
       ))}

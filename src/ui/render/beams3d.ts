@@ -1,11 +1,13 @@
 /**
- * Glowing beams in 3D: an immediate-mode line kit over three.js fat lines, the 3D twin of the
- * canvas kit in vector.ts. Each frame the renderer begins, adds polylines (body cm) in a colour,
- * width and alpha, and ends; the segments go into one instanced buffer per line width.
+ * Ink lines in 3D: an immediate-mode line kit over three.js fat lines, the 3D twin of the canvas
+ * kit in vector.ts. Each frame the renderer begins, adds polylines (body cm) in a colour, width
+ * and alpha, and ends; the segments go into one instanced buffer per line width.
  *
- * Lines blend by maximum, not by adding: a polyline's segments overlap at every joint, and adding
- * would bead each joint. Max blending also keeps a dense wireframe from bleaching to white where
- * many lines converge (the silhouette of a shell). Scene fog dims lines with depth.
+ * The scene is cleared to white and lines blend by minimum, not by multiplying: a polyline's
+ * segments overlap at every joint, and multiplying would bead each joint. Min blending also keeps
+ * a dense wireframe from going black where many lines converge (the silhouette of a shell). A
+ * line's alpha is how far it is from the white surface (`tint`). Scene fog fades lines to white
+ * with depth.
  * Colours are the palette's sRGB values passed straight through (the renderer outputs them
  * untransformed), so a beam here matches the same beam on a 2D screen.
  */
@@ -105,6 +107,9 @@ class Batch {
   }
 }
 
+/** a colour channel at strength `a`: 1 is the colour, 0 the white surface */
+const tint = (c: number, a: number): number => 1 - (1 - c) * a;
+
 const rgbCache = new Map<string, [number, number, number]>();
 function rgb(hex: string): [number, number, number] {
   let c = rgbCache.get(hex);
@@ -136,7 +141,7 @@ export class Beams {
     this.batches = WIDTHS.map((w) => {
       const m = new LineMaterial({ linewidth: w, vertexColors: true, transparent: true, depthTest: false, depthWrite: false, toneMapped: false });
       m.blending = THREE.CustomBlending;
-      m.blendEquation = THREE.MaxEquation;
+      m.blendEquation = THREE.MinEquation;
       m.fog = true;
       const b = new Batch(m);
       this.group.add(b.mesh);
@@ -178,7 +183,7 @@ export class Beams {
   /** one segment */
   seg(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, color: string, width: number, alpha = 1): void {
     const [r, g, b] = rgb(color);
-    this.put(this.batch(width), x0, y0, z0, x1, y1, z1, r * alpha, g * alpha, b * alpha);
+    this.put(this.batch(width), x0, y0, z0, x1, y1, z1, tint(r, alpha), tint(g, alpha), tint(b, alpha));
   }
 
   /** a segment, at the gain and through the fade */
@@ -189,13 +194,13 @@ export class Beams {
       if (t <= 0) return;
       m *= t * t * (3 - 2 * t);
     }
-    bt.seg(x0, y0, z0, x1, y1, z1, r * m, g * m, b * m);
+    bt.seg(x0, y0, z0, x1, y1, z1, tint(r, m), tint(g, m), tint(b, m));
   }
 
   private strokes(a: ArrayLike<number>, n: number, [r, g, b]: [number, number, number], al: number, bt: Batch, close: boolean): void {
-    r *= al;
-    g *= al;
-    b *= al;
+    r = tint(r, al);
+    g = tint(g, al);
+    b = tint(b, al);
     for (let i = 0; i < n - 1; i++) {
       const j = 3 * i;
       this.put(bt, a[j], a[j + 1], a[j + 2], a[j + 3], a[j + 4], a[j + 5], r, g, b);

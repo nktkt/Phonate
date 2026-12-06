@@ -12,12 +12,23 @@ mkdirSync(outDir, { recursive: true });
 
 const browser = await chromium.launch({
   headless: true,
+  // PW_CHANNEL=chrome drives the Chrome already on this machine instead of Playwright's download
+  channel: process.env.PW_CHANNEL || undefined,
   args: ["--autoplay-policy=no-user-gesture-required", "--use-fake-ui-for-media-stream"],
 });
 const errors: string[] = [];
 const logs: string[] = [];
+/**
+ * Go to a tab. In a narrow window the tabs are in the drawer behind the menu button; choosing one
+ * shuts it. (Asked of the drawer's state, not of what is visible: a drawer sliding shut still is.)
+ */
+async function tab(page: Page, name: string) {
+  const menu = page.getByRole("button", { name: "Open the menu" });
+  if ((await menu.isVisible()) && !(await page.locator(".drawer-open").count())) await menu.click();
+  await page.getByRole("radio", { name, exact: true }).click();
+}
 async function run(viewport: { width: number; height: number }, tag: string) {
-  const page = await browser.newPage({ viewport, deviceScaleFactor: 1 });
+  const page = await browser.newPage({ locale: "en-US", viewport, deviceScaleFactor: 1 });
   page.on("console", (m) => {
     const t = `${m.type()}: ${m.text()}`;
     if (m.type() === "error") errors.push(`[${tag}] ${t}`);
@@ -28,7 +39,7 @@ async function run(viewport: { width: number; height: number }, tag: string) {
   await page.waitForTimeout(400);
   await page.screenshot({ path: `${outDir}/${tag}-0-idle.png` });
   // the app opens on Sing; this run starts in Play
-  await page.getByRole("radio", { name: "Play" }).click();
+  await tab(page, "Play");
   if (tag === "desktop") await grabTongueFirst(page, tag);
   else {
     // each tab's main button starts the audio: Play's breathes
@@ -85,7 +96,7 @@ async function run(viewport: { width: number; height: number }, tag: string) {
   const loadText = await page.locator(".load").textContent().catch(() => null);
   logs.push(`[${tag}] load: ${loadText}`);
   // speak mode
-  await page.getByRole("radio", { name: "Speak" }).click();
+  await tab(page, "Speak");
   await page.waitForTimeout(200);
   await page.getByRole("button", { name: /^Speak$/ }).click();
   await page.waitForTimeout(1500);
@@ -147,17 +158,17 @@ async function run(viewport: { width: number; height: number }, tag: string) {
   // comes back (it was Speak's own state, reset whenever the tab remounted)
   const tr = (scope: string) => page.locator(scope).getByRole("button", { name: "Turkish" });
   await tr(".right-speak").click();
-  await page.getByRole("radio", { name: "Sing" }).click();
+  await tab(page, "Sing");
   await page.waitForTimeout(200);
   const inSing = await tr(".s-lyrics").getAttribute("aria-pressed");
-  await page.getByRole("radio", { name: "Speak" }).click();
+  await tab(page, "Speak");
   await page.waitForTimeout(200);
   const speakAgain = { chip: await tr(".right-speak").getAttribute("aria-pressed"), box: await sayBox.inputValue() };
   logs.push(`[${tag}] language: TR in Speak, in Sing ${inSing}; Speak again ${JSON.stringify(speakAgain)}`);
   if (inSing !== "true" || speakAgain.chip !== "true" || speakAgain.box !== "Merhaba, nasılsın?") errors.push(`[${tag}] Speak and Sing don't share the language (Sing ${inSing}, Speak again ${JSON.stringify(speakAgain)})`);
   await page.locator(".right-speak").getByRole("button", { name: "English" }).click();
   // sing mode: a key sings the marked syllable and moves the cursor; legato; a demo song
-  await page.getByRole("radio", { name: "Sing" }).click();
+  await tab(page, "Sing");
   await page.waitForTimeout(600);
   const rms = () =>
     page.evaluate(() => {
@@ -200,7 +211,7 @@ async function run(viewport: { width: number; height: number }, tag: string) {
   if (!(demoRms > 0.01) || !demoNow) errors.push(`[${tag}] the tune is not singing the lyrics (rms ${demoRms}, syllable ${demoNow})`);
   if (!(demoStopped < 1e-3)) errors.push(`[${tag}] the tune still sounding after stop: ${demoStopped}`);
   // bestiary: every creature, its first call, a key in held-voice mode, and the sustain toggle
-  await page.getByRole("radio", { name: "Bestiary" }).click();
+  await tab(page, "Bestiary");
   await page.waitForTimeout(300);
   const names = await page.locator(".specimen-name").allTextContents();
   for (const [i, name] of names.entries()) {
@@ -242,7 +253,7 @@ async function run(viewport: { width: number; height: number }, tag: string) {
   await page.keyboard.up("g");
   logs.push(`[${tag}] held key: ${JSON.stringify(held)}`);
   // beatbox: preset, play, playhead + level from telemetry, a pad, stop
-  await page.getByRole("radio", { name: "Beatbox" }).click();
+  await tab(page, "Beatbox");
   await page.waitForTimeout(300);
   await page.getByRole("combobox", { name: "Pattern" }).selectOption("Breakbeat");
   await page.getByRole("button", { name: /^Play beat$/ }).click();
@@ -274,7 +285,7 @@ async function run(viewport: { width: number; height: number }, tag: string) {
   logs.push(`[${tag}] beatbox space: playing ${spaceOn}, stopped ${spaceOff}`);
   if (spaceOn !== 1 || spaceOff !== 1) errors.push(`[${tag}] Space didn't start and stop the beat (${spaceOn}, ${spaceOff})`);
   // back to the human voice
-  await page.getByRole("radio", { name: "Play" }).click();
+  await tab(page, "Play");
   await page.waitForTimeout(600);
   const human = await page.evaluate(() => {
     // @ts-expect-error debug handle
@@ -295,7 +306,7 @@ async function run(viewport: { width: number; height: number }, tag: string) {
 // a start that failed (the worklet didn't load) can be retried from the same button: the retry
 // builds the audio again instead of resuming the empty context and reporting success
 {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  const page = await browser.newPage({ locale: "en-US", viewport: { width: 1280, height: 900 } });
   page.on("pageerror", (e) => errors.push(`[retry] pageerror: ${e.message}`));
   // the worklet's fetch isn't the page's (route() never sees it): fail the first addModule instead
   await page.addInitScript(() => {
@@ -307,7 +318,7 @@ async function run(viewport: { width: number; height: number }, tag: string) {
     };
   });
   await page.goto(url, { waitUntil: "networkidle" });
-  await page.getByRole("radio", { name: "Play" }).click();
+  await tab(page, "Play");
   await page.getByRole("button", { name: /^Breathe$/ }).click();
   const failed = await page.getByText(/Audio could not start/).waitFor({ timeout: 10000 }).then(() => true, () => false);
   await page.getByRole("button", { name: /^Breathe$/ }).click();
@@ -325,10 +336,10 @@ async function run(viewport: { width: number; height: number }, tag: string) {
 
 // the very first key in Sing mode, before audio has started, still sings once audio is up
 {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  const page = await browser.newPage({ locale: "en-US", viewport: { width: 1280, height: 900 } });
   page.on("pageerror", (e) => errors.push(`[first-key] pageerror: ${e.message}`));
   await page.goto(url, { waitUntil: "networkidle" });
-  await page.getByRole("radio", { name: "Sing" }).click();
+  await tab(page, "Sing");
   await page.keyboard.down("d");
   await page.waitForTimeout(1200);
   const level = await page.evaluate(() => {
@@ -344,13 +355,13 @@ async function run(viewport: { width: number; height: number }, tag: string) {
 // an arrow key moves every encoder, on every page of Sing and Beatbox: on one whose value is
 // rounded (Key, Tempo), an arrow once moved a thousandth of the dial and the rounding put it back
 {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  const page = await browser.newPage({ locale: "en-US", viewport: { width: 1280, height: 900 } });
   page.on("pageerror", (e) => errors.push(`[arrow-keys] pageerror: ${e.message}`));
   await page.goto(url, { waitUntil: "networkidle" });
   const stuck: string[] = [];
   let turned = 0;
   for (const mode of ["Sing", "Beatbox"]) {
-    await page.getByRole("radio", { name: mode }).click();
+    await tab(page, mode);
     const tabs = page.locator(".right .enc-tab");
     for (let t = 0; t < Math.max(1, await tabs.count()); t++) {
       if (await tabs.count()) await tabs.nth(t).click();
@@ -377,7 +388,7 @@ async function run(viewport: { width: number; height: number }, tag: string) {
 // the voice runs at 48 kHz on a 192 kHz device: at the device's rate it took ~3x the CPU and
 // starved the worklet (issue #33). The patched constructor plays a device whose default is 192 kHz.
 {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  const page = await browser.newPage({ locale: "en-US", viewport: { width: 1280, height: 900 } });
   page.on("pageerror", (e) => errors.push(`[device-rate] pageerror: ${e.message}`));
   await page.addInitScript(() => {
     const Device = window.AudioContext;
@@ -388,7 +399,7 @@ async function run(viewport: { width: number; height: number }, tag: string) {
     };
   });
   await page.goto(url, { waitUntil: "networkidle" });
-  await page.getByRole("radio", { name: "Play" }).click();
+  await tab(page, "Play");
   await page.getByRole("button", { name: /^Breathe$/ }).click();
   await page.waitForTimeout(1500);
   const rate = await page.evaluate(() => {
@@ -407,7 +418,7 @@ async function run(viewport: { width: number; height: number }, tag: string) {
 // still finish, and the next tap must bring the sound back.
 for (const slowAt of ["48000", "any", "48000-gesture"]) {
   const tag = `slow-${slowAt}`;
-  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  const page = await browser.newPage({ locale: "en-US", viewport: { width: 1280, height: 900 } });
   page.on("pageerror", (e) => errors.push(`[${tag}] pageerror: ${e.message}`));
   await page.addInitScript((slowAt) => {
     if (slowAt.endsWith("-gesture")) {
@@ -445,7 +456,7 @@ for (const slowAt of ["48000", "any", "48000-gesture"]) {
     };
   }, slowAt);
   await page.goto(url, { waitUntil: "networkidle" });
-  await page.getByRole("radio", { name: "Play" }).click();
+  await tab(page, "Play");
   await page.getByRole("button", { name: /^Breathe$/ }).click();
   // the start's warm-up and the averaging, at each rate
   await page.waitForTimeout(10000);
@@ -459,7 +470,7 @@ for (const slowAt of ["48000", "any", "48000-gesture"]) {
       // @ts-expect-error debug handle
       return window.__chimeraEngine?.ctx?.state;
     });
-    await page.locator(".wordmark").click();
+    await page.locator(".topbar").click({ position: { x: 3, y: 3 } });
     await page.waitForTimeout(1500);
     state.rms = await page.evaluate(() => {
       // @ts-expect-error debug handle
@@ -481,7 +492,7 @@ for (const slowAt of ["48000", "any", "48000-gesture"]) {
 // Sing's Record video: sings the lyrics to the tune again into a clip to save; the face screen leaves out
 // its readouts while it records
 {
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, acceptDownloads: true });
+  const page = await browser.newPage({ locale: "en-US", viewport: { width: 390, height: 844 }, acceptDownloads: true });
   page.on("console", (m) => m.type() === "error" && errors.push(`[video] ${m.text()}`));
   page.on("pageerror", (e) => errors.push(`[video] pageerror: ${e.message}`));
   await page.goto(url, { waitUntil: "networkidle" });
@@ -511,7 +522,7 @@ for (const slowAt of ["48000", "any", "48000-gesture"]) {
 // two taps on Record video while the audio is still starting make one clip: the first start gives way (it
 // used to leave a second recorder running that Cancel couldn't reach)
 {
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const page = await browser.newPage({ locale: "en-US", viewport: { width: 390, height: 844 } });
   page.on("pageerror", (e) => errors.push(`[video-twice] pageerror: ${e.message}`));
   await page.addInitScript(() => {
     const Rec = window.MediaRecorder;
@@ -543,7 +554,7 @@ for (const slowAt of ["48000", "any", "48000-gesture"]) {
 // Record video pressed while a song is singing: the clip starts once that song has died away (it
 // used to open on the stopped song's tail)
 {
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const page = await browser.newPage({ locale: "en-US", viewport: { width: 390, height: 844 } });
   page.on("pageerror", (e) => errors.push(`[video-tail] pageerror: ${e.message}`));
   await page.addInitScript(() => {
     const w = window as unknown as { __startLevel: number | null; __chimeraEngine?: { level(): number } };
@@ -572,7 +583,7 @@ for (const slowAt of ["48000", "any", "48000-gesture"]) {
 // face's measurements come back then, no clip is offered, and nothing throws unhandled (the clip used
 // to wait for the song's end, then reject, leaving its capture track running)
 {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  const page = await browser.newPage({ locale: "en-US", viewport: { width: 1280, height: 900 } });
   page.on("pageerror", (e) => errors.push(`[video-breaks] pageerror: ${e.message}`));
   await page.addInitScript(() => {
     const w = window as unknown as { __unhandled: number; __tracks: MediaStreamTrack[]; __texts: string[] };
@@ -604,7 +615,7 @@ for (const slowAt of ["48000", "any", "48000-gesture"]) {
   await page.waitForTimeout(500);
   const mid = await page.evaluate(() => {
     const w = window as unknown as { __tracks: MediaStreamTrack[]; __texts: string[] };
-    return { live: w.__tracks.filter((t) => t.readyState === "live").length, readouts: w.__texts.some((t) => /^RING O/.test(t)) };
+    return { live: w.__tracks.filter((t) => t.readyState === "live").length, readouts: w.__texts.some((t) => /^Ring o/.test(t)) };
   });
   await page.getByRole("button", { name: /^Record video$/ }).waitFor({ timeout: 30000 });
   await page.waitForTimeout(500);
@@ -621,7 +632,7 @@ for (const slowAt of ["48000", "any", "48000-gesture"]) {
 // switching 2D/3D while recording: the clip follows the face that's showing (it kept copying the
 // replaced canvas, so the video froze at the switch while the sound went on)
 {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  const page = await browser.newPage({ locale: "en-US", viewport: { width: 1280, height: 900 } });
   page.on("pageerror", (e) => errors.push(`[video-3d] pageerror: ${e.message}`));
   await page.addInitScript(() => {
     const w = window as unknown as { __draws: boolean[] };
@@ -654,7 +665,7 @@ for (const slowAt of ["48000", "any", "48000-gesture"]) {
 // a recorder that fails to start (a type the browser claims but can't record): no clip, the Sing
 // button comes back, and the face shows its readouts again (the clean view used to stay on)
 {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  const page = await browser.newPage({ locale: "en-US", viewport: { width: 1280, height: 900 } });
   page.on("pageerror", (e) => errors.push(`[video-fails] pageerror: ${e.message}`));
   await page.addInitScript(() => {
     MediaRecorder.prototype.start = () => {
@@ -673,7 +684,7 @@ for (const slowAt of ["48000", "any", "48000-gesture"]) {
   await page.waitForTimeout(2500);
   await page.evaluate(() => ((window as unknown as { __texts: string[] }).__texts = []));
   await page.waitForTimeout(500);
-  const readouts = await page.evaluate(() => (window as unknown as { __texts: string[] }).__texts.some((t) => /^RING O/.test(t)));
+  const readouts = await page.evaluate(() => (window as unknown as { __texts: string[] }).__texts.some((t) => /^Ring o/.test(t)));
   const sing = await page.getByRole("button", { name: /^(Sing|Stop)$/ }).count();
   logs.push(`[video-fails] after a recorder that won't start: readouts ${readouts}, Sing button ${sing}`);
   if (!readouts) errors.push("[video-fails] the face kept hiding its readouts after a recording failed to start");

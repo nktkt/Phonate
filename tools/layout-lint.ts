@@ -335,10 +335,11 @@ async function main() {
   // WebGL for the 3D face: the GPU through Metal on a Mac; elsewhere SwiftShader, which draws on the
   // CPU (it took 6-15x the CPU time on an M4 for the same report, enough to stall the machine)
   const gl = process.platform === "darwin" ? ["--use-angle=metal", "--ignore-gpu-blocklist"] : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"];
-  const browser = await chromium.launch({ headless: true, args: ["--autoplay-policy=no-user-gesture-required", ...gl] });
+  // PW_CHANNEL=chrome drives the Chrome already on this machine instead of Playwright's download
+  const browser = await chromium.launch({ headless: true, channel: process.env.PW_CHANNEL || undefined, args: ["--autoplay-policy=no-user-gesture-required", ...gl] });
   let errors = 0, warnings = 0, views = 0;
   for (const { w, h, fit } of viewports as { w: number; h: number; fit?: boolean }[]) {
-    const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
+    const page = await browser.newPage({ locale: "en-US", viewport: { width: w, height: h }, deviceScaleFactor: 1 });
     await page.addInitScript(hookCanvasText);
     page.on("pageerror", (e) => {
       console.log(`  pageerror at ${w}x${h}: ${e.message}`);
@@ -350,6 +351,8 @@ async function main() {
       // a busy machine can be frames behind: give every canvas the chance to redraw at its size
       await page.waitForFunction(() => (window as unknown as { __canvasesFresh: () => boolean }).__canvasesFresh(), undefined, { timeout: 3000, polling: 50 }).catch(() => {});
       views++;
+      // the top bar is sticky: measured with the page at its top, where it lies over nothing
+      await page.evaluate(() => window.scrollTo(0, 0));
       const problems = (await page.evaluate(inspect)) as Problem[];
       // a plugin's window doesn't scroll: what's below the fold might as well not be there
       if (plugin || fit) {
@@ -364,7 +367,13 @@ async function main() {
       for (const p of [...errs, ...warns]) console.log(`  ${p.warn ? "warn " : "ERROR"} ${p.kind.padEnd(11)} ${p.detail}`);
       if (errs.length) await page.screenshot({ path: `${out}/${w}x${h}-${state.replace(/[^a-z0-9]+/gi, "-")}.png`, fullPage: true });
     };
-    const mode = (m: string) => page.getByRole("radio", { name: new RegExp(`^${m}$`, "i") }).click();
+    // in a narrow window the tabs are in the drawer behind the menu button; choosing one shuts it
+    const mode = async (m: string) => {
+      const menu = page.getByRole("button", { name: "Open the menu" });
+      if (!plugin && (await menu.isVisible()) && !(await page.locator(".drawer-open").count())) await menu.click();
+      await page.getByRole("radio", { name: new RegExp(`^${m}$`, "i") }).click();
+      await page.waitForTimeout(260); // the drawer slides shut
+    };
     // every encoder shown, turned to each end and back: its readout must not move (a "0" turned to
     // "+1" once dropped the unit to a second line, and the screen under it jumped)
     const steady = async (state: string) => {
@@ -440,7 +449,7 @@ async function main() {
       await mode("play");
       await page.getByRole("button", { name: /^Breathe$/ }).click();
     }
-    await page.waitForSelector(".load", { timeout: 15000 });
+    await page.waitForSelector(".load", { state: "attached", timeout: 15000 });
     if (!plugin) await page.getByRole("button", { name: /^Stop$/ }).click();
     for (const m of modes) {
       await mode(m);

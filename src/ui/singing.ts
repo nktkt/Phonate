@@ -17,6 +17,7 @@ import { EXHALE_LABEL } from "../wasm/engine.ts";
 import type { Gesture } from "../wasm/types.ts";
 import { nearestBody, type BodyMix } from "./body.ts";
 import { TUNES } from "../song/tunes.ts";
+import { locale } from "./i18n.ts";
 import { fitSong, la } from "../song/fit.ts";
 
 /** A note on the piano roll, on the voice clock (s); t1 is null while it is held. */
@@ -68,13 +69,18 @@ interface SingState {
 }
 
 const KEPT = "chimera-sing";
+/** the song a Japanese interface starts on, when the player has kept nothing of their own */
+const JA_FIRST_TUNE = "song:さくら さくら";
 
 /**
  * the last session's words and their language, tune, tempo and key (anything missing or odd: the
  * defaults). Not in the plugin: the project keeps its words, and every instance shares this storage.
  */
 function kept(): { lyrics: string; lang: Lang; tune: string; tempo: number; key: number } {
-  const d = { lyrics: DEFAULT_LYRICS, lang: "en" as Lang, tune: TUNES[0].id, tempo: 1, key: 0 };
+  // a Japanese interface opens on a song written in kana (the voice sings kana a mora to a note);
+  // any other, on the English line and the first mood
+  const kana = !inPlugin && locale() === "ja" ? TUNES.find((t) => t.id === JA_FIRST_TUNE && t.lyrics !== undefined) : undefined;
+  const d = { lyrics: kana?.lyrics ?? DEFAULT_LYRICS, lang: "en" as Lang, tune: kana?.id ?? TUNES[0].id, tempo: 1, key: 0 };
   if (inPlugin) return d;
   try {
     const k = JSON.parse(localStorage.getItem(KEPT) ?? "null") as Record<string, unknown> | null;

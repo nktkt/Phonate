@@ -11,6 +11,7 @@ import { Chip, Screen } from "./Screen.tsx";
 import { EncoderPages, type EncoderPage } from "./Encoder.tsx";
 import { Spectrogram } from "./Spectrogram.tsx";
 import { CreatureTubes } from "./CreatureTubes.tsx";
+import { t, useLocale } from "../i18n.ts";
 
 /** Thumbnail: the creature's outline in blue with its airway traced in amber. */
 const Thumb = memo(function Thumb({ def }: { def: CreatureDef }) {
@@ -32,12 +33,13 @@ const Thumb = memo(function Thumb({ def }: { def: CreatureDef }) {
 function Gallery() {
   const creature = useStore((s) => s.creature);
   const setCreature = useStore((s) => s.setCreature);
+  useLocale();
   return (
     <div className="specimens">
       {CREATURES.map((c) => (
         <button key={c.id} className={`specimen${c.id === creature ? " on" : ""}`} onClick={() => setCreature(c.id)} aria-pressed={c.id === creature}>
           <Thumb def={c} />
-          <span className="specimen-name">{c.name}</span>
+          <span className="specimen-name">{t(c.name)}</span>
           <span className="specimen-latin">{c.latin}</span>
         </button>
       ))}
@@ -63,13 +65,14 @@ function CallActions({ def }: { def: CreatureDef }) {
     playCall(id);
   };
   const again = sounding ?? (def.calls.find((c) => c.id === last) ?? def.calls[0])?.id;
+  useLocale();
   return (
-    <ActionBar label="Calls" onSpace={() => again && press(again)}>
+    <ActionBar label={t("Calls")} onSpace={() => again && press(again)} primary={{ label: t("Play call"), playing: !!sounding }}>
       {def.calls.map((c) => (
-        <PrimaryButton key={c.id} className="act-call" label={c.name} playing={sounding === c.id} pressed={last === c.id} title={c.hint} onClick={() => press(c.id)} />
+        <PrimaryButton key={c.id} className="act-call" label={t(c.name)} playing={sounding === c.id} pressed={last === c.id} title={t(c.hint)} onClick={() => press(c.id)} />
       ))}
-      <Chip on={hold} onClick={() => void toggleBreath()} title="Keep the breath on and shape the sound with the controls">
-        Breathe
+      <Chip on={hold} onClick={() => void toggleBreath()} title={t("Keep the breath on and shape the sound with the controls")}>
+        {t("Breathe")}
       </Chip>
     </ActionBar>
   );
@@ -79,11 +82,12 @@ function CallActions({ def }: { def: CreatureDef }) {
 function KeysMode({ def }: { def: CreatureDef }) {
   const keyCall = useStore((s) => s.keyCall);
   const setKeyCall = useStore((s) => s.setKeyCall);
+  useLocale();
   return (
     <Menu
-      label="What the keys play"
+      label={t("What the keys play")}
       value={keyCall ?? ""}
-      options={[{ value: "", label: "Held voice" }, ...def.calls.map((c) => ({ value: c.id, label: c.name }))]}
+      options={[{ value: "", label: t("Held voice") }, ...def.calls.map((c) => ({ value: c.id, label: t(c.name) }))]}
       onChange={(id) => setKeyCall(id || null)}
     />
   );
@@ -100,21 +104,22 @@ function Params({ def }: { def: CreatureDef }) {
   const live = useLiveCreature(def.id);
   // while a call plays, the encoders follow its automation; afterwards they return to yours
   const calling = !!live?.call;
+  useLocale();
   const pages: EncoderPage[] = [];
   for (let i = 0; i < def.params.length; i += 4) {
     pages.push({
       name: String(pages.length + 1),
       encoders: def.params.slice(i, i + 4).map((p) => {
         const mine = cparams?.[p.key] ?? p.default;
-        return { label: p.label, value: calling ? (live!.params[p.key] ?? mine) : mine, min: p.min, max: p.max, log: p.log, onChange: (v: number) => setCParam(p.key, v), format: (v: number) => fmt(v, p) };
+        return { label: t(p.label), value: calling ? (live!.params[p.key] ?? mine) : mine, min: p.min, max: p.max, log: p.log, onChange: (v: number) => setCParam(p.key, v), format: (v: number) => fmt(v, p) };
       }),
     });
   }
   return (
     <>
       {/* a sentence, too long for the header: it wraps here instead of being cut off there */}
-      {def.role && <p className="cparams-role">{def.role}</p>}
-      <EncoderPages key={def.id} label={`${def.name} controls`} pages={pages} />
+      {def.role && <p className="cparams-role">{t(def.role)}</p>}
+      <EncoderPages key={def.id} label={t("{name} controls", { name: t(def.name) })} pages={pages} />
     </>
   );
 }
@@ -123,22 +128,23 @@ function Params({ def }: { def: CreatureDef }) {
 export function BestiaryRight() {
   const creature = useStore((s) => s.creature);
   const def = creatureById(creature);
+  useLocale();
   return (
     <div className="right right-bestiary">
       {def && <CallActions def={def} />}
-      <Screen className="s-gallery" title="Creatures">
+      <Screen className="s-gallery" title={t("Creatures")}>
         <Gallery />
       </Screen>
-      <Screen watch className="s-wf" title="Spectrogram">
+      <Screen watch className="s-wf" title={t("Spectrogram")}>
         <Spectrogram />
       </Screen>
-      <Screen className="s-cparams" title="Controls">
+      <Screen className="s-cparams" title={t("Controls")}>
         {def && <Params def={def} />}
       </Screen>
-      <Screen watch className="s-airway" title="Airway" sub="Each tube unrolled">
+      <Screen watch className="s-airway" title={t("Airway")} sub={t("Each tube unrolled")}>
         <CreatureTubes />
       </Screen>
-      <Screen className="s-keys s-keys-compact" title="Keys" tools={<>{def && <KeysMode def={def} />}<MidiButton /></>}>
+      <Screen className="s-keys s-keys-compact" title={t("Keys")} tools={<>{def && <KeysMode def={def} />}<MidiButton /></>}>
         <Keys />
       </Screen>
     </div>

@@ -20,7 +20,7 @@ import type { HumanArtic, HumanFrame } from "../../wasm/types.ts";
 import { NEUTRAL } from "../../wasm/engine.ts";
 import type { TelemetryMessage } from "../../worklet/protocol.ts";
 import type { VoiceModel } from "../analysis.ts";
-import { V, heat, pressureLevel } from "../colors.ts";
+import { INK, V, heat, pressureLevel } from "../colors.ts";
 import { catmullRom, rotateAbout, type Vec } from "./geom.ts";
 import { chaikin, type Pt } from "./vector.ts";
 import { Beams, Poly } from "./beams3d.ts";
@@ -710,7 +710,7 @@ export class Anatomy3D {
 
   constructor() {
     this.scene.add(this.beams.group);
-    this.scene.fog = new THREE.Fog(0x000000, 50, 100);
+    this.scene.fog = new THREE.Fog(0xffffff, 50, 100);
     for (let i = 0; i < 200; i++) this.particles.push({ s: Math.random() * 17, u: Math.random() * 2 - 1, v: Math.random() * 2 - 1, life: Math.random(), px: NaN, py: NaN, pz: NaN });
   }
 
@@ -842,7 +842,8 @@ export class Anatomy3D {
   resize(w: number, h: number): void {
     this.w = w;
     this.h = h;
-    this.compact = w < 560;
+    // as the flat face decides it (render/anatomy.ts): narrow, or much taller than wide
+    this.compact = w < 560 || w < h * 0.8;
     this.camera.aspect = w / h;
     // on a wide screen the head sits left of centre, leaving the right for the readouts
     if (this.compact || this.centred) this.camera.clearViewOffset();
@@ -1402,7 +1403,7 @@ export class Anatomy3D {
       if (!pos) continue;
       if (Number.isFinite(p.px)) {
         const band = Math.min(2, Math.floor(Math.min(1, Math.abs(vis) / 6) * Math.min(1, p.life) * 3));
-        this.beams.seg(p.px, p.py, p.pz, pos[0], pos[1], pos[2], "#ffe2a8", 1.05, 0.16 + 0.2 * band);
+        this.beams.seg(p.px, p.py, p.pz, pos[0], pos[1], pos[2], "#e8a15c", 1.05, 0.16 + 0.2 * band);
       }
       [p.px, p.py, p.pz] = pos;
     }
@@ -1421,7 +1422,7 @@ export class Anatomy3D {
       const pos = this.airPoint(f, s + 0.2 + rnd() * 1.2, rnd() * 2 - 1, rnd() * 2 - 1);
       if (!pos) continue;
       const r = 0.02 + rnd() * 0.05;
-      this.beams.seg(pos[0] - r, pos[1], pos[2], pos[0] + r, pos[1], pos[2], "#f4fbff", 1.6, 0.15 + 0.7 * intensity * rnd());
+      this.beams.seg(pos[0] - r, pos[1], pos[2], pos[0] + r, pos[1], pos[2], INK, 1.6, 0.15 + 0.7 * intensity * rnd());
     }
   }
 

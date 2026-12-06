@@ -6,7 +6,7 @@
  * face screens leave out their measurements (`recording`), so what you see is what you get.
  */
 import { label } from "../ui/render/vector.ts";
-import { V } from "../ui/colors.ts";
+import { SURFACE, V } from "../ui/colors.ts";
 
 const W = 720, H = 1280;
 /** the band at the foot that holds the wordmark */
@@ -67,7 +67,7 @@ export class Clip {
     const draw = () => {
       ctx.globalCompositeOperation = "source-over";
       ctx.globalAlpha = 1;
-      ctx.fillStyle = "#000";
+      ctx.fillStyle = SURFACE;
       ctx.fillRect(0, 0, W, H);
       const src = source();
       const sw = src?.width ?? 0, sh = src?.height ?? 0;
@@ -75,7 +75,7 @@ export class Clip {
         const k = Math.min(W / sw, (H - FOOT) / sh);
         ctx.drawImage(src, (W - sw * k) / 2, (H - FOOT - sh * k) / 2, sw * k, sh * k);
       }
-      label(ctx, "CHIMERA", W / 2, H - FOOT / 2, { size: 30, color: V.blue, weight: "m", ls: 0.34, align: "center" });
+      label(ctx, "Xvocal", W / 2, H - FOOT / 2, { size: 30, color: V.blue, weight: "m", align: "center" });
       this.raf = requestAnimationFrame(draw);
     };
     draw();

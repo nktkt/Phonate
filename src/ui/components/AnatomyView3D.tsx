@@ -19,11 +19,12 @@ import { useStore } from "../store.ts";
 import { VoiceModel } from "../analysis.ts";
 import { useModel } from "../useModel.ts";
 import { cssScale } from "../useCanvas.ts";
-import { V } from "../colors.ts";
+import { SURFACE, V } from "../colors.ts";
 import { articulatorSlots, tractInfo, type InfoFn, type OverlayFn, type SlotsFn } from "./AnatomyView.tsx";
 import type { ViewFlags } from "../render/anatomy.ts";
 import type { HumanArtic } from "../../wasm/engine.ts";
 import type { TelemetryMessage } from "../../worklet/protocol.ts";
+import { t } from "../i18n.ts";
 
 /**
  * A head driven by something other than the live engine (the duet page's recordings): its own
@@ -77,7 +78,7 @@ export function AnatomyView3D(props: { slots?: SlotsFn; info?: InfoFn; showForma
     }
     // the palette's sRGB values go straight through, as on the 2D screens
     gl.outputColorSpace = THREE.LinearSRGBColorSpace;
-    gl.setClearColor(0x000000, 1);
+    gl.setClearColor(0xffffff, 1);
     const r = new Anatomy3D();
     r.centred = !readoutsRef.current;
     r.facing = feedRef.current?.facing ?? 1;
@@ -229,16 +230,16 @@ export function AnatomyView3D(props: { slots?: SlotsFn; info?: InfoFn; showForma
         gl.render(r.scene, camera);
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.globalCompositeOperation = "source-over";
-        ctx.fillStyle = "#000";
+        ctx.fillStyle = SURFACE;
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.drawImage(glCanvas, 0, 0, canvas.width, canvas.height);
         cssScale(ctx, w, h);
         if (r.caliper) {
           const [cx, cy] = r.project(r.caliper.x, r.caliper.y, r.caliper.z);
-          label(ctx, r.caliper.area <= 0.0005 ? "CLOSED" : `${r.caliper.area.toFixed(2)} CM²`, cx + 10, cy - 6, { size: 11, color: V.white, ls: 0.12 });
+          label(ctx, r.caliper.area <= 0.0005 ? t("Closed") : `${r.caliper.area.toFixed(2)} cm²`, cx + 10, cy - 6, { size: 11, color: V.white, ls: 0.12 });
         }
         if (readouts) {
-          const info = infoRef.current(m, f, tele).map((s) => s.toUpperCase());
+          const info = infoRef.current(m, f, tele);
           const slots = slotsRef.current(m, a, f, formants, tele);
           drawReadouts(ctx, { w, h, compact: r.compact, slotX: w - Math.min(340, w * 0.42), slotY: h - Math.min(236, h * 0.3) }, formantsRef.current ? formants : [], info, slots);
         }
@@ -269,12 +270,12 @@ export function AnatomyView3D(props: { slots?: SlotsFn; info?: InfoFn; showForma
   if (failed)
     return (
       <div className="anatomy three">
-        <p className="no-webgl">3D needs WebGL, which this browser has turned off. Untick 3D for the flat view.</p>
+        <p className="no-webgl">{t("3D needs WebGL, which this browser has turned off. Turn 3D off for the flat view.")}</p>
       </div>
     );
   return (
     <div ref={wrapRef} className="anatomy three">
-      <canvas ref={canvasRef} aria-label="Vocal tract in 3D. Drag to turn the head, scroll or pinch to zoom, double-click to go back to the starting view." role="img" />
+      <canvas ref={canvasRef} aria-label={t("Vocal tract in 3D. Drag to turn the head, scroll or pinch to zoom, double-click to go back to the starting view.")} role="img" />
     </div>
   );
 }

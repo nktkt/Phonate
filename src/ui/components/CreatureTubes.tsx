@@ -4,6 +4,7 @@ import { creatureById } from "../../wasm/engine.ts";
 import { liveTelemetry, previewTelemetry } from "../creatureLive.ts";
 import { TEXT, V, heat, pressureLevel } from "../colors.ts";
 import { beam, beamPts, label, LABEL_MIN, type Pt } from "../render/vector.ts";
+import { t } from "../i18n.ts";
 
 const a2d = (A: number) => 2 * Math.sqrt(Math.max(0, A) / Math.PI);
 
@@ -24,7 +25,7 @@ export function CreatureTubes() {
     lanes.forEach((l, li) => {
       const data = tele.tubes[l.tube];
       const y = 3 + laneH * (li + 0.5);
-      label(ctx, (l.label ?? l.tube).toUpperCase(), 14, y + 3, { size: LABEL_MIN, color: TEXT.secondary, ls: 0.16 });
+      label(ctx, t(l.label ?? l.tube), 14, y + 3, { size: LABEL_MIN, color: TEXT.secondary, ls: 0.16 });
       const n = data.areas.length;
       const x0 = labelW, x1 = w - 14;
       const dx = (x1 - x0) / n;
@@ -43,5 +44,5 @@ export function CreatureTubes() {
       beamPts(ctx, botL, V.blue, 1.1);
     });
   });
-  return <canvas ref={ref} className="instrument-canvas" aria-label="Airway tubes unrolled, lit by sound pressure" role="img" />;
+  return <canvas ref={ref} className="instrument-canvas" aria-label={t("Airway tubes unrolled, lit by sound pressure")} role="img" />;
 }

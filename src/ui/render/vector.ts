@@ -1,29 +1,34 @@
 /**
- * Drawing kit for the vector-display screens: glowing beams, Hershey labels, handles, IPA
- * glyphs drawn as strokes, and the shared glow pass. Coordinates are CSS pixels (the context is
- * pre-scaled by usePhosphor / the anatomy view).
+ * Drawing kit for the canvas screens: ink lines, labels, handles and IPA glyphs drawn as
+ * strokes. Coordinates are CSS pixels (the context is pre-scaled by usePhosphor / the anatomy
+ * view).
  *
- * Beams are drawn additively ("lighter"), so where lines cross they get brighter, like a beam.
+ * Lines are multiplied onto the white surface (BLEND), so where they cross they get darker, like
+ * overlapping ink: the light-surface twin of the additive beams this kit was first written with.
+ * The function names (`beam`, `Glow`) are kept from that design.
  */
-import { TEXT, V, core } from "../colors.ts";
+import { SURFACE, TEXT, V, core } from "../colors.ts";
+
+/** how a line meets what is already drawn */
+export const BLEND: GlobalCompositeOperation = "multiply";
 
 export type Pt = [number, number];
 
-/** Hershey Simplex first; anything it lacks (IPA, ², ×) falls back to Archivo, which covers IPA. */
-export const HERSHEY = '"Hershey", "Archivo", system-ui, sans-serif';
 /**
- * Canvas font. Hershey Light is a hairline at label sizes, so it is used only for display sizes
- * (20 px and up); smaller text is always Medium.
+ * Inter first; IPA it lacks falls back to Archivo (bundled, covers IPA), and Japanese to the
+ * system's own face. Mirrors --font in styles.css.
  */
+export const FONT = '"Inter Variable", "Inter", "Archivo", -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", "Meiryo", system-ui, sans-serif';
+/** Canvas font: labels are Medium, display sizes (20 px and up) Regular, and "m" asks for emphasis. */
 const LIGHT_MIN = 20;
-export const hfont = (size: number, weight: "l" | "m" = "l") => `${weight === "m" || size < LIGHT_MIN ? 500 : 300} ${size}px ${HERSHEY}`;
+export const hfont = (size: number, weight: "l" | "m" = "l") => `${weight === "m" ? 600 : size < LIGHT_MIN ? 500 : 400} ${size}px ${FONT}`;
 
 /** the smallest canvas text, matching the 11 px floor in styles.css (tools/layout-lint.ts checks it) */
 export const LABEL_MIN = 11;
 /** label sizes: what callers ask for, floored at LABEL_MIN */
 const labelSize = (o: LabelOpts) => Math.max(o.size ?? LABEL_MIN, LABEL_MIN);
-/** tracking: tight on small caps (wide gaps split single-stroke letters into loose strokes) */
-const labelTracking = (o: LabelOpts, size: number) => Math.min(o.ls ?? 0.06, size < LIGHT_MIN ? 0.1 : Infinity) * size;
+/** tracking: none. Callers still pass `ls` (the spacing the single-stroke capitals wanted); a text face reads best as set */
+const labelTracking = (_o: LabelOpts, _size: number) => 0;
 /** line colours are never text colours */
 const LINE_COLOURS: ReadonlySet<string> = new Set([V.blueDim, V.blueMid, V.frame]);
 const labelColour = (o: LabelOpts) => (o.color && LINE_COLOURS.has(o.color) ? TEXT.label : o.color ?? V.blue);
@@ -48,10 +53,10 @@ export function pathOf(pts: ArrayLike<Pt>, close = false): Path2D {
   return p;
 }
 
-/** stroke a path as a glowing beam */
+/** stroke a path as a line of ink */
 export function beam(ctx: CanvasRenderingContext2D, path: Path2D, color: string, width: number, o: BeamOpts = {}): void {
   ctx.save();
-  ctx.globalCompositeOperation = "lighter";
+  ctx.globalCompositeOperation = BLEND;
   ctx.globalAlpha = o.alpha ?? 1;
   ctx.lineJoin = "round";
   ctx.lineCap = "round";
@@ -60,7 +65,7 @@ export function beam(ctx: CanvasRenderingContext2D, path: Path2D, color: string,
   ctx.lineWidth = width;
   ctx.stroke(path);
   if (o.hot) {
-    // the whitish core is laid over the line, not added to it (adding saturates to white)
+    // the inked core is laid over the line, not multiplied into it
     ctx.globalCompositeOperation = "source-over";
     ctx.strokeStyle = core(color);
     ctx.lineWidth = width * 0.42;
@@ -91,7 +96,7 @@ export function ring(ctx: CanvasRenderingContext2D, x: number, y: number, r: num
 
 export function dot(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, color: string, alpha = 1): void {
   ctx.save();
-  ctx.globalCompositeOperation = "lighter";
+  ctx.globalCompositeOperation = BLEND;
   ctx.globalAlpha = alpha;
   ctx.fillStyle = color;
   ctx.beginPath();
@@ -133,10 +138,9 @@ export interface LabelOpts {
 }
 
 /**
- * Hershey text (pass capitals for chrome-style labels). Every label is readable whatever the
- * caller asks: at least LABEL_MIN, Medium below display sizes, tight tracking, never in a line
- * colour, on a black halo so traces never cut it. Dim text by colour (TEXT.label, TEXT.quiet);
- * alpha is for text fading in or out.
+ * Canvas text. Every label is readable whatever the caller asks: at least LABEL_MIN, Medium below
+ * display sizes, never in a line colour, on a halo of the surface so traces never cut it. Dim
+ * text by colour (TEXT.label, TEXT.quiet); alpha is for text fading in or out.
  */
 export function label(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, o: LabelOpts = {}): void {
   const size = labelSize(o);
@@ -147,11 +151,10 @@ export function label(ctx: CanvasRenderingContext2D, text: string, x: number, y:
   ctx.textBaseline = o.baseline ?? "alphabetic";
   ctx.globalAlpha = o.alpha ?? 1;
   ctx.globalCompositeOperation = "source-over";
-  ctx.strokeStyle = "#000";
+  ctx.strokeStyle = SURFACE;
   ctx.lineWidth = Math.min(4, Math.max(3, size * 0.22)); // a thin outline, not a hole cut in the drawing
   ctx.lineJoin = "round";
   ctx.strokeText(text, x, y);
-  ctx.globalCompositeOperation = "lighter";
   ctx.fillStyle = labelColour(o);
   const c = ctx as CanvasRenderingContext2D & { layoutMoving?: boolean };
   if (o.moving) c.layoutMoving = true;
@@ -171,13 +174,29 @@ export function labelWidth(ctx: CanvasRenderingContext2D, text: string, o: Label
   return wd;
 }
 
-/** Words of a label broken into lines no wider than maxW. */
+/** kana, kanji and full-width forms: text that breaks between any two characters */
+const CJK = "\\u3000-\\u30ff\\u3400-\\u9fff\\uff00-\\uffef";
+const WRAP_TOKENS = new RegExp(`[${CJK}]|[^\\s${CJK}]+|\\s+`, "g");
+/** closing marks that stay on the line they end, even when it runs a little over */
+const NO_LINE_START = new Set([..."、。，．・：；！？）」』】〕ー"]);
+
+/**
+ * A label broken into lines no wider than maxW: at spaces, and between any two Japanese
+ * characters (which have no spaces to break at).
+ */
 export function wrapLabel(ctx: CanvasRenderingContext2D, text: string, maxW: number, o: LabelOpts = {}): string[] {
   const lines: string[] = [];
-  for (const word of text.split(/\s+/)) {
+  let gap = false;
+  for (const tok of text.trim().match(WRAP_TOKENS) ?? []) {
+    if (/^\s+$/.test(tok)) {
+      gap = true;
+      continue;
+    }
     const last = lines[lines.length - 1];
-    if (last !== undefined && labelWidth(ctx, `${last} ${word}`, o) <= maxW) lines[lines.length - 1] = `${last} ${word}`;
-    else lines.push(word);
+    const joined = last === undefined ? tok : `${last}${gap ? " " : ""}${tok}`;
+    if (last !== undefined && (NO_LINE_START.has(tok) || labelWidth(ctx, joined, o) <= maxW)) lines[lines.length - 1] = joined;
+    else lines.push(tok);
+    gap = false;
   }
   return lines;
 }
@@ -224,7 +243,7 @@ export function ipaGlyph(ctx: CanvasRenderingContext2D, x: number, y: number, ip
   const f = (n: number) => n.toFixed(2);
   const stroke = (d: string) => {
     ctx.save();
-    ctx.globalCompositeOperation = "lighter";
+    ctx.globalCompositeOperation = BLEND;
     ctx.globalAlpha = alpha;
     ctx.strokeStyle = color;
     ctx.lineWidth = sw;
@@ -235,7 +254,7 @@ export function ipaGlyph(ctx: CanvasRenderingContext2D, x: number, y: number, ip
   };
   const glyph = (s: string, tf?: (c: CanvasRenderingContext2D) => void) => {
     ctx.save();
-    ctx.globalCompositeOperation = "lighter";
+    ctx.globalCompositeOperation = BLEND;
     ctx.globalAlpha = alpha;
     ctx.font = hfont(size);
     ctx.textAlign = "center";
@@ -282,44 +301,10 @@ export function ipaGlyph(ctx: CanvasRenderingContext2D, x: number, y: number, ip
 
 // ------------------------------------------------------------------ the glow
 /**
- * One reduced-resolution glow layer: the finished frame is copied down, blurred there (cheap:
- * a fraction of the pixels), and added back on top. sigma is the halo radius in CSS px.
+ * The vector display's glow pass. Ink on a white card has no halo, so this adds nothing; the
+ * class stays so the screens that end a frame with it read the same.
  */
 export class Glow {
-  private readonly small: HTMLCanvasElement;
-  private readonly sctx: CanvasRenderingContext2D;
-  private readonly canFilter: boolean;
-  constructor(
-    private readonly sigma = 2,
-    private readonly alpha = 0.75,
-    private readonly down = 4,
-  ) {
-    this.small = document.createElement("canvas");
-    this.sctx = this.small.getContext("2d")!;
-    this.canFilter = typeof this.sctx.filter === "string";
-  }
-
-  apply(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D, dpr: number): void {
-    const W = canvas.width, H = canvas.height;
-    const w = Math.max(1, Math.round(W / this.down)), h = Math.max(1, Math.round(H / this.down));
-    if (this.small.width !== w || this.small.height !== h) {
-      this.small.width = w;
-      this.small.height = h;
-    }
-    const s = this.sctx;
-    s.setTransform(1, 0, 0, 1, 0, 0);
-    s.globalCompositeOperation = "copy";
-    if (this.canFilter) s.filter = `blur(${((this.sigma * dpr) / this.down).toFixed(2)}px)`;
-    s.drawImage(canvas, 0, 0, w, h);
-    if (this.canFilter) s.filter = "none";
-    ctx.save();
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    // screen, not add: the halo brightens around a line without bleaching the line itself
-    ctx.globalCompositeOperation = "screen";
-    ctx.globalAlpha = this.alpha;
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = "high";
-    ctx.drawImage(this.small, 0, 0, W, H);
-    ctx.restore();
-  }
+  constructor(_sigma = 2, _alpha = 0.75, _down = 4) {}
+  apply(_canvas: HTMLCanvasElement, _ctx: CanvasRenderingContext2D, _dpr: number): void {}
 }

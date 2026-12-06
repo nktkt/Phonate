@@ -13,11 +13,12 @@ import type { HumanArtic, HumanFrame } from "../../wasm/types.ts";
 import type { Vec } from "./geom.ts";
 import type { TelemetryMessage } from "../../worklet/protocol.ts";
 import type { VoiceModel } from "../analysis.ts";
-import { V, heat, pressureLevel } from "../colors.ts";
+import { INK, V, heat, pressureLevel } from "../colors.ts";
 import { beam, beamPts, chaikin, dot, handle, label, ring, seg, type Pt } from "./vector.ts";
 import { buildProfile, Gaze, jawFn, VIEW, type Profile } from "./profile.ts";
 import { drawReadouts, type Slot } from "./readouts.ts";
 import { Expression } from "./expression.ts";
+import { t } from "../i18n.ts";
 
 export type { Slot } from "./readouts.ts";
 
@@ -172,7 +173,9 @@ export class AnatomyRenderer {
     // the readouts need room beside the head; a narrow screen (a phone) moves them above and below it.
     // A tall desktop screen keeps them beside it: the head is then fitted to the width and centred,
     // leaving room above and below, where the compact rows ran over the skull.
-    this.compact = w < 560;
+    // …and so does a screen much taller than it is wide (the head beside a sidebar): fitted to the
+    // width, the head leaves no room in front of the mouth, and the words under the chin ran over the slots
+    this.compact = w < 560 || w < h * 0.8;
     const padX = 12, padT = this.compact ? 62 : 10, padB = this.compact ? 92 : 8;
     this.scale = Math.max(1, Math.min((w - 2 * padX) / (HEAD.x1 - HEAD.x0), (h - padT - padB) / (HEAD.y1 - HEAD.y0)));
     // left-aligned when there is room to spare, so the readouts get the space in front of the face
@@ -426,7 +429,7 @@ export class AnatomyRenderer {
       p.px = x;
       p.py = y;
     }
-    path.forEach((pa, i) => beam(ctx, pa, "#ffe2a8", 1.1, { alpha: 0.16 + 0.2 * i }));
+    path.forEach((pa, i) => beam(ctx, pa, "#e8a15c", 1.1, { alpha: 0.16 + 0.2 * i }));
   }
 
   private drawTurbulence(ctx: CanvasRenderingContext2D, model: VoiceModel, f: HumanFrame, tele: TelemetryMessage): void {
@@ -441,7 +444,7 @@ export class AnatomyRenderer {
     for (let i = 0; i < 30; i++) {
       const pos = this.gridPoint(f, s + 0.2 + rnd() * 1.2, rnd() * 2 - 1);
       if (!pos) continue;
-      dot(ctx, this.X(pos), this.Y(pos), 0.6 + rnd() * 1.4, "#f4fbff", 0.15 + 0.7 * intensity * rnd());
+      dot(ctx, this.X(pos), this.Y(pos), 0.6 + rnd() * 1.4, INK, 0.15 + 0.7 * intensity * rnd());
     }
   }
 
@@ -459,7 +462,7 @@ export class AnatomyRenderer {
     const lipsX = Math.max(this.P(end.inner)[0], this.P(end.outer)[0]);
     const atLips = lipsX - Math.max(x0, x1) < 1.5 * this.pxPerCm;
     const lx = atLips ? Math.min(x0, x1) - 10 : Math.max(x0, x1) + 10, ly = Math.min(y0, y1) - 4;
-    label(ctx, ma <= 0.0005 ? "CLOSED" : `${ma.toFixed(2)} CM²`, lx, ly, { size: 11, color: V.white, ls: 0.12, align: atLips ? "right" : "left" });
+    label(ctx, ma <= 0.0005 ? t("Closed") : `${ma.toFixed(2)} cm²`, lx, ly, { size: 11, color: V.white, ls: 0.12, align: atLips ? "right" : "left" });
   }
 
   private drawHandles(ctx: CanvasRenderingContext2D, model: VoiceModel, f: HumanFrame, a: HumanArtic, hover: HandleId | null, drag: HandleId | null): void {
@@ -471,7 +474,7 @@ export class AnatomyRenderer {
       handle(ctx, x, y, colour[h.id], size[h.id] + (active ? 2 : 0), active ? 1 : 0.9);
       if (active) {
         ring(ctx, x, y, 28, colour[h.id], 1, { alpha: 0.75 });
-        label(ctx, h.label.toUpperCase(), x + 32, y - 18, { size: 12, color: colour[h.id], ls: 0.18 });
+        label(ctx, t(h.label), x + 32, y - 18, { size: 12, color: colour[h.id], ls: 0.18 });
       }
     }
   }

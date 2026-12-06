@@ -8,6 +8,7 @@ import { VoiceModel } from "../analysis.ts";
 import { TEXT, V } from "../colors.ts";
 import { beamPts, handle, ipaGlyph, label, LABEL_MIN, type Pt, seg } from "../render/vector.ts";
 import { nearestVowel } from "./AnatomyView.tsx";
+import { t } from "../i18n.ts";
 
 /**
  * Vowel map in the phonetician's orientation: F2 decreasing left→right, F1 increasing downward.
@@ -94,9 +95,9 @@ export function VowelMap() {
       onPointerMove={(e) => dragging.current && apply(e)}
       onPointerUp={() => (dragging.current = false)}
       onPointerCancel={() => (dragging.current = false)}
-      aria-label="Vowel map. Drag to morph between vowels."
+      aria-label={t("Vowel map. Drag to morph between vowels.")}
       role="slider"
-      aria-valuetext="vowel position"
+      aria-valuetext={t("Vowel position")}
     />
   );
 }

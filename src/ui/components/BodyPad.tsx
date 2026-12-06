@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import { useStore } from "../store.ts";
 import { bodyLabel, PRESETS, sameBody, type BodyMix } from "../body.ts";
+import { t, useLocale } from "../i18n.ts";
 
 const W = 64, H = 32, P = 4;
 const STEP = 0.05;
@@ -27,6 +28,7 @@ const Y = (v: number) => P + v * (H - 2 * P);
  * does); the arrow keys move it a step at a time (left/right toward male/female, down toward child).
  */
 export function BodyPad() {
+  useLocale();
   const body = useStore((s) => s.body);
   const previewBody = useStore((s) => s.previewBody);
   const setBody = useStore((s) => s.setBody);
@@ -60,12 +62,12 @@ export function BodyPad() {
       className="body-pad"
       role="slider"
       tabIndex={0}
-      aria-label="Body between male, female and child"
+      aria-label={t("Body between male, female and child")}
       aria-valuetext={bodyLabel(body)}
       aria-valuenow={Math.round(body.child * 100)}
       aria-valuemin={0}
       aria-valuemax={100}
-      title={`${bodyLabel(body)} — drag between male, female and child; arrow keys step`}
+      title={t("{body}: drag between male, female and child; arrow keys step", { body: bodyLabel(body) })}
       onPointerDown={(e) => {
         if (e.button !== 0) return;
         (e.currentTarget as Element).setPointerCapture(e.pointerId);

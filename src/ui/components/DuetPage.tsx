@@ -29,6 +29,7 @@ import { g2p, zh } from "../speech.ts";
 import { hasHan, lyricsToSyllables } from "../../wasm/engine.ts";
 import { sungWords, wordAt, type Melody, type SungWords } from "../../show/words.ts";
 import type { OverlayFn } from "./AnatomyView.tsx";
+import { t, useLocale } from "../i18n.ts";
 
 interface ShowFile {
   title: string;
@@ -113,30 +114,30 @@ export function DuetPage(props: { id: string }) {
   if (error)
     return (
       <div className="duet">
-        <p className="duet-msg error">This show could not load: {error}</p>
+        <p className="duet-msg error">{t("This show could not load: {error}", { error })}</p>
       </div>
     );
   const st = transport?.state ?? { playing: false, time: 0, duration: 0, epoch: 0 };
-  const title = loaded?.show.title ?? "Loading…";
+  const title = loaded?.show.title ?? t("Loading…");
   return (
     <div className="duet">
       <header className="duet-top">
-        <span className="wordmark">Chimera</span>
+        <span className="wordmark">Xvocal</span>
         <span className="duet-title">{title}</span>
       </header>
       <main className="duet-heads" style={{ "--voices": loaded?.voices.length ?? 2 } as React.CSSProperties}>
-        {loaded && transport ? loaded.voices.map((v, i) => <Head key={i} name={v.name} track={v.track} words={v.words} show={loaded.show} transport={transport} facing={i > 0 && i === loaded.voices.length - 1 ? -1 : 1} />) : <p className="duet-msg">Loading the song…</p>}
+        {loaded && transport ? loaded.voices.map((v, i) => <Head key={i} name={v.name} track={v.track} words={v.words} show={loaded.show} transport={transport} facing={i > 0 && i === loaded.voices.length - 1 ? -1 : 1} />) : <p className="duet-msg">{t("Loading the song…")}</p>}
       </main>
       <footer className="duet-bar">
         <button className="primary large" disabled={!loaded} onClick={() => (st.playing ? transport?.pause() : transport?.play())}>
-          {st.playing ? "Pause" : st.duration > 0 && st.time >= st.duration - 0.05 ? "Again" : "Play"}
+          {st.playing ? t("Pause") : st.duration > 0 && st.time >= st.duration - 0.05 ? t("Again") : t("Play", null, "transport")}
         </button>
         <span className="duet-time">
           {clock(st.time)} / {clock(st.duration)}
         </span>
         <input
           type="range"
-          aria-label="Position in the song"
+          aria-label={t("Position in the song")}
           min={0}
           max={st.duration || 1}
           step={0.1}
@@ -180,7 +181,7 @@ function Head(props: { name: string; track: TeleTrack; words: SungWords | null; 
     };
   }
   return (
-    <Screen className="duet-head" focus title={props.name} sub={bodyLabel(track.body)} label={`${props.name} voice, ${bodyLabel(track.body)}, in 3D`}>
+    <Screen className="duet-head" focus title={props.name} sub={bodyLabel(track.body)} label={t("{name} voice, {body}, in 3D", { name: props.name, body: bodyLabel(track.body) })}>
       <AnatomyView3D feed={feedRef.current} readouts={false} overlay={overlayRef.current} />
     </Screen>
   );

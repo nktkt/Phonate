@@ -29,7 +29,7 @@ const host = (path: string, body: string | number = "") => fetch(`${base}/test/$
 
 const browser = await chromium.launch({ headless: true, args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
 // the window's first size: WINDOW_DEFAULT in crates/chimera-plugin/src/bridge.rs
-const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
+const page = await browser.newPage({ locale: "en-US", viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
 const errors: string[] = [];
 page.on("console", (m) => {
   if (m.type() === "error") errors.push(m.text());
@@ -237,7 +237,7 @@ try {
   await until("as syllables", async () => (await page.locator(".syl").count()) === 3);
 
   // ---- a new window starts from the plugin, not from the page's defaults
-  const reopened = await browser.newPage({ viewport: { width: 1280, height: 760 } });
+  const reopened = await browser.newPage({ locale: "en-US", viewport: { width: 1280, height: 760 } });
   await reopened.goto(base, { waitUntil: "load" });
   await reopened.waitForSelector(".topbar");
   check("a reopened window shows the project", (await reopened.locator(".lyrics textarea").inputValue()) === "la la land");

@@ -6,6 +6,7 @@ import type { CreatureDef } from "../../wasm/types.ts";
 import { liveTelemetry, previewTelemetry } from "../creatureLive.ts";
 import { TEXT, V, SLOTS, heat, pressureLevel } from "../colors.ts";
 import { beamPts, dot, hfont, label, LABEL_MIN, labelWidth, ring, seg, wrapLabel, type Pt } from "../render/vector.ts";
+import { t } from "../i18n.ts";
 
 type P = [number, number];
 
@@ -102,7 +103,7 @@ export function CreatureView() {
     const compact = w < 560;
     // what the animal is, under its name (its place in the right column went to the calls)
     const blurbO = { size: LABEL_MIN, color: TEXT.secondary, ls: 0.08 };
-    const blurb = wrapLabel(ctx, def.blurb, Math.min(w - 36, 460), blurbO);
+    const blurb = wrapLabel(ctx, t(def.blurb), Math.min(w - 36, 460), blurbO);
     const blurbY = compact ? 90 : 76, blurbH = blurb.length * 15;
     const top = (compact ? 96 : 64) + blurbH, slotH = compact ? 132 : Math.min(118, h * 0.2);
     const vw = vis.view.x1 - vis.view.x0, vh = vis.view.y1 - vis.view.y0;
@@ -145,7 +146,7 @@ export function CreatureView() {
       }
       if (tg.label && tg.inView) {
         const m = S(pointAt(tg, tg.length * 0.5));
-        labels.push({ text: tg.label.toUpperCase(), x: m[0] + 12, y: m[1] - 12, color: TEXT.secondary });
+        labels.push({ text: t(tg.label), x: m[0] + 12, y: m[1] - 12, color: TEXT.secondary });
       }
     }
 
@@ -169,7 +170,7 @@ export function CreatureView() {
       }
       ring(ctx, x, y, r0, color, 1.5, { hot: true });
       dot(ctx, x, y, 1.8, color);
-      labels.push({ text: s.label.toUpperCase(), x: x + 14, y: y + 18, color });
+      labels.push({ text: t(s.label), x: x + 14, y: y + 18, color });
     });
 
     if (st.view.calipers) {
@@ -191,15 +192,15 @@ export function CreatureView() {
     }
 
     // like a map's title: the name, the latin name, and what it is doing
-    label(ctx, fit(ctx, def.name.toUpperCase(), w - 32, compact ? 18 : 24, 0.18), 16, compact ? 30 : 34, { size: compact ? 18 : 24, color: TEXT.primary, ls: 0.18 });
-    label(ctx, fit(ctx, def.latin.toUpperCase(), w - 34, 10, 0.16), 18, compact ? 48 : 54, { size: LABEL_MIN, color: TEXT.secondary, ls: 0.16 });
+    label(ctx, fit(ctx, t(def.name), w - 32, compact ? 18 : 24, 0.18), 16, compact ? 30 : 34, { size: compact ? 18 : 24, color: TEXT.primary, ls: 0.18 });
+    label(ctx, fit(ctx, def.latin, w - 34, 10, 0.16), 18, compact ? 48 : 54, { size: LABEL_MIN, color: TEXT.secondary, ls: 0.16 });
     blurb.forEach((line, i) => label(ctx, line, 18, blurbY + i * 15, blurbO));
-    const state = live ? (live.call ? (def.calls.find((c) => c.id === live.call)?.name ?? live.call) : live.gate > 0.05 ? "Sustaining" : "At rest") : "Not started";
-    const pitchText = pp ? (() => { const f = fmtParam(pitch, pp); return `${f.value} ${f.unit}`.trim().toUpperCase(); })() : "";
+    const state = live ? (live.call ? t(def.calls.find((c) => c.id === live.call)?.name ?? live.call) : live.gate > 0.05 ? t("Sustaining") : t("At rest")) : t("Not started");
+    const pitchText = pp ? (() => { const f = fmtParam(pitch, pp); return `${f.value} ${f.unit}`.trim(); })() : "";
     if (compact) {
-      label(ctx, `${state.toUpperCase()}${pitchText ? "   " + pitchText : ""}`, 18, 70, { size: 11, color: V.amber, ls: 0.14 });
+      label(ctx, `${state}${pitchText ? "   " + pitchText : ""}`, 18, 70, { size: 11, color: V.amber, ls: 0.14 });
     } else {
-      label(ctx, state.toUpperCase(), w - 16, 30, { size: 13, color: V.amber, align: "right", ls: 0.16 });
+      label(ctx, state, w - 16, 30, { size: 13, color: V.amber, align: "right", ls: 0.16 });
       if (pitchText) label(ctx, pitchText, w - 16, 50, { size: 11, color: V.amber, align: "right", ls: 0.12 });
     }
     // a scale bar: 1 drawing unit (about a centimetre)
@@ -208,7 +209,7 @@ export function CreatureView() {
     seg(ctx, 18, by, 18 + unit * sc, by, V.blueMid, 1.2);
     seg(ctx, 18, by - 4, 18, by + 4, V.blueMid, 1.2);
     seg(ctx, 18 + unit * sc, by - 4, 18 + unit * sc, by + 4, V.blueMid, 1.2);
-    label(ctx, `${unit} CM`, 26 + unit * sc, by + 3, { size: LABEL_MIN, color: TEXT.secondary, ls: 0.14 });
+    label(ctx, `${unit} cm`, 26 + unit * sc, by + 3, { size: LABEL_MIN, color: TEXT.secondary, ls: 0.14 });
 
     // the first four parameters, OP-1 style, across the bottom (the encoders on the right share the colours)
     const params = def.params.slice(0, 4);
@@ -221,17 +222,17 @@ export function CreatureView() {
       dot(ctx, cx + 5, cy, 4, color);
       // a long name takes a second line above, where the first row of slots has room, before an ellipsis
       const lo = { size: LABEL_MIN, color, ls: 0.16 };
-      const lines = wrapLabel(ctx, p.label.toUpperCase(), cw - 22, lo);
+      const lines = wrapLabel(ctx, t(p.label), cw - 22, lo);
       if (lines.length > 1 && i < perRow) {
         label(ctx, lines[0], cx + 15, cy - 9, lo);
         label(ctx, fit(ctx, lines.slice(1).join(" "), cw - 22, 10, 0.16), cx + 15, cy + 4, lo);
-      } else label(ctx, fit(ctx, p.label.toUpperCase(), cw - 22, 10, 0.16), cx + 15, cy + 4, lo);
+      } else label(ctx, fit(ctx, t(p.label), cw - 22, 10, 0.16), cx + 15, cy + 4, lo);
       const f = fmtParam(paramValue(p.key, p.default), p);
       label(ctx, f.value, cx, cy + 14 + big, { size: big, color, weight: "m", ls: 0.02 });
       // under the value, or beside it on a phone, where two rows of slots leave no room below
-      if (f.unit && compact) label(ctx, f.unit.toUpperCase(), cx + labelWidth(ctx, f.value, { size: big, weight: "m", ls: 0.02 }) + 6, cy + 14 + big, { size: LABEL_MIN, color, ls: 0.14 });
-      else if (f.unit) label(ctx, f.unit.toUpperCase(), cx, cy + 32 + big, { size: LABEL_MIN, color, ls: 0.14 });
+      if (f.unit && compact) label(ctx, f.unit, cx + labelWidth(ctx, f.value, { size: big, weight: "m", ls: 0.02 }) + 6, cy + 14 + big, { size: LABEL_MIN, color, ls: 0.14 });
+      else if (f.unit) label(ctx, f.unit, cx, cy + 32 + big, { size: LABEL_MIN, color, ls: 0.14 });
     });
   });
-  return <canvas ref={ref} className="creature-canvas" aria-label="Creature airway: its outline, its airways lit by sound pressure, and its sound sources" role="img" />;
+  return <canvas ref={ref} className="creature-canvas" aria-label={t("Creature airway: its outline, its airways lit by sound pressure, and its sound sources")} role="img" />;
 }

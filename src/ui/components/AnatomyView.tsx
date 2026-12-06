@@ -8,9 +8,10 @@ import { useStore } from "../store.ts";
 import { VoiceModel } from "../analysis.ts";
 import { useModel } from "../useModel.ts";
 import { cssScale } from "../useCanvas.ts";
-import { V } from "../colors.ts";
+import { SURFACE, V } from "../colors.ts";
 import type { HumanArtic, HumanFrame } from "../../wasm/types.ts";
 import type { TelemetryMessage } from "../../worklet/protocol.ts";
+import { t } from "../i18n.ts";
 
 /** What the four readouts under the chin show; a mode can pass its own. */
 export type SlotsFn = (m: VoiceModel, a: HumanArtic, f: HumanFrame, formants: number[], tele: TelemetryMessage | null) => Slot[];
@@ -22,8 +23,8 @@ export type OverlayFn = (ctx: CanvasRenderingContext2D, r: FaceView, m: VoiceMod
 
 /** the tract's length and mouth opening, then the live pitch and lungs */
 export const tractInfo: InfoFn = (_m, f, tele) => {
-  const info = [`Tract ${f.length.toFixed(1)} cm`, `Mouth ${f.lipArea.toFixed(1)} cm²`];
-  if (tele) info.push(`F0 ${tele.t.f0.toFixed(1)} Hz`, `Lungs ${tele.t.pLung.toFixed(1)} cmH₂O`);
+  const info = [t("Tract {v} cm", { v: f.length.toFixed(1) }), t("Mouth {v} cm²", { v: f.lipArea.toFixed(1) })];
+  if (tele) info.push(`F0 ${tele.t.f0.toFixed(1)} Hz`, t("Lungs {v} cmH₂O", { v: tele.t.pLung.toFixed(1) }));
   return info;
 };
 
@@ -42,10 +43,10 @@ export function nearestVowel(m: VoiceModel, F1: number, F2: number): string {
 
 /** Play mode: the tongue as its nearest vowel, then jaw, lips and soft palate */
 export const articulatorSlots: SlotsFn = (m, a, f, formants) => [
-  formants.length >= 2 ? { label: "Tongue", value: nearestVowel(m, formants[0], formants[1]), color: V.green, ipa: true } : { label: "Tongue", value: "-", color: V.green },
-  { label: "Jaw", value: a.jaw.toFixed(1), unit: "cm", color: V.red },
-  { label: "Lips", value: a.lipAp.toFixed(1), unit: "cm", color: V.pink },
-  f.velumPort > 0.02 ? { label: "Soft palate", value: f.velumPort.toFixed(2), unit: "cm²", color: V.white } : { label: "Soft palate", value: "Shut", color: V.white },
+  formants.length >= 2 ? { label: t("Tongue"), value: nearestVowel(m, formants[0], formants[1]), color: V.green, ipa: true } : { label: t("Tongue"), value: "-", color: V.green },
+  { label: t("Jaw"), value: a.jaw.toFixed(1), unit: "cm", color: V.red },
+  { label: t("Lips"), value: a.lipAp.toFixed(1), unit: "cm", color: V.pink },
+  f.velumPort > 0.02 ? { label: t("Soft palate"), value: f.velumPort.toFixed(2), unit: "cm²", color: V.white } : { label: t("Soft palate"), value: t("Shut"), color: V.white },
 ];
 
 export function AnatomyView(props: { slots?: SlotsFn; info?: InfoFn; showFormants?: boolean; overlay?: OverlayFn }) {
@@ -108,11 +109,11 @@ export function AnatomyView(props: { slots?: SlotsFn; info?: InfoFn; showFormant
         const clean = recording.on;
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.globalCompositeOperation = "source-over";
-        ctx.fillStyle = "#000";
+        ctx.fillStyle = SURFACE;
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         cssScale(ctx, w, h);
         const view = clean ? { ...st.view, calipers: false, grid: false } : st.view;
-        r.draw(ctx, m, f, a, tele, view, { hover: hoverRef.current, drag: dragRef.current?.id ?? null, dt, formants: formantsRef.current && !clean ? formants : [], slots: clean ? [] : slotsRef.current(m, a, f, formants, tele), info: clean ? [] : info.map((s) => s.toUpperCase()) });
+        r.draw(ctx, m, f, a, tele, view, { hover: hoverRef.current, drag: dragRef.current?.id ?? null, dt, formants: formantsRef.current && !clean ? formants : [], slots: clean ? [] : slotsRef.current(m, a, f, formants, tele), info: clean ? [] : info });
         overlayRef.current?.(ctx, r, m, f, a, { w, h, dt });
         glow.apply(canvas, ctx, dpr);
       }
@@ -228,7 +229,7 @@ export function AnatomyView(props: { slots?: SlotsFn; info?: InfoFn; showFormant
         onPointerUp={onUp}
         onPointerCancel={onUp}
         onDoubleClick={onDouble}
-        aria-label="Vocal tract cross-section. Drag the tongue, tongue tip, jaw, lips, soft palate or larynx handles."
+        aria-label={t("Vocal tract cross-section. Drag the tongue, tongue tip, jaw, lips, soft palate or larynx handles.")}
         role="img"
       />
     </div>

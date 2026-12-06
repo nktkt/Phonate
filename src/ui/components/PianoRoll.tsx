@@ -4,8 +4,9 @@ import { engine } from "../../audio/AudioEngine.ts";
 import { useStore } from "../store.ts";
 import { roll, tickSinging } from "../singing.ts";
 import { TEXT, V } from "../colors.ts";
-import { beam, beamPts, label, LABEL_MIN, labelWidth, type Pt, seg } from "../render/vector.ts";
+import { beam, beamPts, BLEND, label, LABEL_MIN, labelWidth, type Pt, seg } from "../render/vector.ts";
 import { nearestBody } from "../body.ts";
+import { t } from "../i18n.ts";
 
 /** pixels per second of voice time */
 const SPEED = 96;
@@ -89,14 +90,14 @@ export function PianoRoll() {
       r.rect(x0, yc - barH / 2, x1 - x0, barH);
       if (live) {
         ctx.save();
-        ctx.globalCompositeOperation = "lighter";
-        ctx.fillStyle = "rgba(91, 227, 129, 0.12)";
+        ctx.globalCompositeOperation = BLEND;
+        ctx.fillStyle = "rgba(12, 127, 98, 0.12)";
         ctx.fill(r);
         ctx.restore();
       }
       beam(ctx, r, V.green, live ? 1.6 : 1.2, { alpha: live ? 1 : future ? 0.38 : 0.62, hot: live });
       if (n.text && n.text !== "~") {
-        const text = n.text.toUpperCase();
+        const text = n.text;
         // coming syllables are dimmed by colour, not alpha (a faded single stroke is hard to read)
         const o = { size: LABEL_MIN, color: live ? V.white : future ? TEXT.quiet : TEXT.secondary, ls: 0.12 };
         // a tune's coming syllables scroll in from the right edge, cut by it until they're in
@@ -123,5 +124,5 @@ export function PianoRoll() {
     const xn = left + (w - left) * NOW_AT;
     seg(ctx, xn, top, xn, h, V.white, 1, { dash: [3, 4], alpha: 0.6 });
   });
-  return <canvas ref={ref} className="instrument-canvas roll-canvas" aria-label="Piano roll: the notes played, their syllables, and the pitch actually sung" />;
+  return <canvas ref={ref} className="instrument-canvas roll-canvas" aria-label={t("Piano roll: the notes played, their syllables, and the pitch actually sung")} />;
 }

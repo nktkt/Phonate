@@ -1,10 +1,11 @@
 import { useEffect, useRef } from "react";
 import { Glow } from "./render/vector.ts";
+import { SURFACE } from "./colors.ts";
 import { cssScale, type CanvasFrame } from "./useCanvas.ts";
 
 /**
- * Canvas for a vector-display screen: devicePixelRatio scaling (capped at 2), resize observer,
- * a rAF loop that clears to black, calls draw() in CSS pixels, then adds the glow.
+ * Canvas for a drawn screen: devicePixelRatio scaling (capped at 2), resize observer, a rAF loop
+ * that clears to the surface colour, calls draw() in CSS pixels, then ends the frame.
  * Screens draw every frame: telemetry, afterglow and scrolling views change outside the store.
  */
 export function usePhosphor(draw: (f: CanvasFrame) => void, opts: { sigma?: number; alpha?: number } = {}) {
@@ -38,7 +39,7 @@ export function usePhosphor(draw: (f: CanvasFrame) => void, opts: { sigma?: numb
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.globalCompositeOperation = "source-over";
         ctx.globalAlpha = 1;
-        ctx.fillStyle = "#000";
+        ctx.fillStyle = SURFACE;
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         cssScale(ctx, w, h);
         drawRef.current({ ctx, w, h, dpr, dt, now });

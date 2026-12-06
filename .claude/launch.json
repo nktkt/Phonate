@@ -1,0 +1,26 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "xvocal",
+      "runtimeExecutable": "bunx",
+      "runtimeArgs": [
+        "vite",
+        "--host",
+        "127.0.0.1"
+      ],
+      "port": 5317
+    },
+    {
+      "name": "xvocal-preview",
+      "runtimeExecutable": "bunx",
+      "runtimeArgs": [
+        "vite",
+        "preview",
+        "--host",
+        "127.0.0.1"
+      ],
+      "port": 5318
+    }
+  ]
+}
