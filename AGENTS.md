@@ -87,6 +87,10 @@ Phonate's: a light dashboard, in Japanese and English. See the README.
   measure on the system it runs on: wider on Linux and Android than on macOS, where the search
   box fitted a phone and CI's page was 39 px too wide. Give it `width: 0` and let it grow, or a
   set width. Check: `bun run lint:layout` (its view with a 60-character search box), on any system.
+- **A canvas label drawn after its data stays inside the canvas.** Where the data ends near the
+  edge it backs up or changes side; text also measures wider on Linux than on macOS, so a label
+  that only just fits here is cut off on CI (the score's pitch: 2 px at 375 px). Check:
+  `bun run lint:layout` (its 360 px view of Speak).
 - **Nothing copyrighted goes in git.** `public/shows/` is gitignored; never ship CSD audio or
   anything derived from it.
 - **Voice tuning follows `docs/hill-climb/README.md`** and never edits its judges.

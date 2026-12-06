@@ -104,7 +104,16 @@ export function ScoreView() {
       const pts: Pt[] = f0s.map((q) => [X(q.t), yb - ((q.f - fmin) / Math.max(1, fmax - fmin)) * (yb - ya)]);
       beamPts(ctx, pts, V.amber, 1.3);
       const lastP = pts[pts.length - 1];
-      label(ctx, `${Math.round(f0s[f0s.length - 1].f)} Hz`, lastP[0] + 6, lastP[1] + 3, { size: LABEL_MIN, color: core(V.amber), weight: "m", ls: 0.1 });
+      const hz = `${Math.round(f0s[f0s.length - 1].f)} Hz`, HZ: LabelOpts = { size: LABEL_MIN, color: core(V.amber), weight: "m", ls: 0.1 };
+      // after the contour's end where there is room. A narrow score has none, and the label ran off the
+      // canvas (a 360 px phone; a 375 px one on Linux, by 2 px): there it backs up over the contour's end,
+      // on a patch of the surface so the line doesn't run through it
+      const hw = labelWidth(ctx, hz, HZ), hx = Math.min(lastP[0] + 6, w - 3 - hw);
+      if (hx < lastP[0] + 6) {
+        ctx.fillStyle = SURFACE;
+        ctx.fillRect(hx - 3, lastP[1] - 7, hw + 6, 13);
+      }
+      label(ctx, hz, hx, lastP[1] + 3, HZ);
     }
     // segments along the bottom
     let lastRight = -Infinity;
@@ -126,7 +135,10 @@ export function ScoreView() {
       tri.lineTo(x, top - 3);
       tri.closePath();
       beam(ctx, tri, V.white, 1.1);
-      label(ctx, `${Math.max(0, now).toFixed(2)} s`, x + 8, top - 4, { size: LABEL_MIN, color: mix(V.white, SURFACE, 0.2), ls: 0.12 });
+      // the time, after the playhead; before it once the playhead is too near the canvas's edge to fit it
+      const at = `${Math.max(0, now).toFixed(2)} s`, AT: LabelOpts = { size: LABEL_MIN, color: mix(V.white, SURFACE, 0.2), ls: 0.12 };
+      const aw = labelWidth(ctx, at, AT);
+      label(ctx, at, x + 8 + aw > w - 3 ? x - 8 - aw : x + 8, top - 4, AT);
     }
   });
   return <canvas ref={ref} className="score-canvas" aria-label={t("Gestural score of the current utterance: which articulator moves, when, and how they overlap")} role="img" />;

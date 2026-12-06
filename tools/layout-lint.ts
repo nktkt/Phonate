@@ -499,6 +499,14 @@ async function main() {
         // the gestural score with a phrase in it, mid-utterance
         await page.getByRole("button", { name: /^Speak$/ }).click();
         await check("speak (running), speaking", 900);
+        // the same on a 360 px phone (most Android ones), where the score has no room after the contour
+        // for the pitch's label: it ran off the canvas there, and at 375 px on Linux (by 2 px: the font
+        // is wider there)
+        if (w < 400) {
+          await page.setViewportSize({ width: 360, height: h });
+          await check("speak (running), the score on a 360 px phone");
+          await page.setViewportSize({ width: w, height: h });
+        }
       }
       if (m === "bestiary") {
         // each creature has its own names and parameters
