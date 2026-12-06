@@ -91,6 +91,10 @@ Phonate's: a light dashboard, in Japanese and English. See the README.
   edge it backs up or changes side; text also measures wider on Linux than on macOS, so a label
   that only just fits here is cut off on CI (the score's pitch: 2 px at 375 px). Check:
   `bun run lint:layout` (its 360 px view of Speak).
+- **What is written over the face stays above the readouts.** A narrow screen has a row of them
+  under the head (`SLOT_ROW`), and an overlay is told where it begins (`bottom`): the words at the
+  mouth, sent under the chin, were written on top of it. Check: `bun run lint:layout` (Speak's
+  long word on a phone).
 - **Nothing copyrighted goes in git.** `public/shows/` is gitignored; never ship CSD audio or
   anything derived from it.
 - **Voice tuning follows `docs/hill-climb/README.md`** and never edits its judges.

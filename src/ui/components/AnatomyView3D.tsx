@@ -10,7 +10,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { Anatomy3D } from "../render/anatomy3d.ts";
 import { Petting } from "../render/petting.ts";
-import { drawReadouts } from "../render/readouts.ts";
+import { drawReadouts, overlayBottom } from "../render/readouts.ts";
 import { recording } from "../../song/record.ts";
 import { Glow, label } from "../render/vector.ts";
 import { engine } from "../../audio/AudioEngine.ts";
@@ -243,7 +243,7 @@ export function AnatomyView3D(props: { slots?: SlotsFn; info?: InfoFn; showForma
           const slots = slotsRef.current(m, a, f, formants, tele);
           drawReadouts(ctx, { w, h, compact: r.compact, slotX: w - Math.min(340, w * 0.42), slotY: h - Math.min(236, h * 0.3) }, formantsRef.current ? formants : [], info, slots);
         }
-        overlayRef.current?.(ctx, r.faceView(m, f, a), m, f, a, { w, h, dt });
+        overlayRef.current?.(ctx, r.faceView(m, f, a), m, f, a, { w, h, dt, bottom: overlayBottom(h, r.compact, readouts) });
         // the hearts start beside the crown on the side the face looks to, and drift that way
         crown = r.crown(m);
         pet.update(elapsed, [crown.x + r.facing * 7 * crown.cmPx, crown.y + 0.5 * crown.cmPx], crown.cmPx);

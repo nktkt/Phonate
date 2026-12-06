@@ -16,7 +16,7 @@ import type { VoiceModel } from "../analysis.ts";
 import { INK, V, heat, pressureLevel } from "../colors.ts";
 import { beam, beamPts, chaikin, dot, handle, label, ring, seg, type Pt } from "./vector.ts";
 import { buildProfile, Gaze, jawFn, VIEW, type Profile } from "./profile.ts";
-import { drawReadouts, type Slot } from "./readouts.ts";
+import { drawReadouts, SLOT_ROW, type Slot } from "./readouts.ts";
 import { Expression } from "./expression.ts";
 import { t } from "../i18n.ts";
 
@@ -151,7 +151,7 @@ export class AnatomyRenderer {
   private w = 0;
   private h = 0;
   /** a narrow screen (a phone): readouts in a row above the head, slots in a row below it */
-  private compact = false;
+  compact = false;
   private sparkSeed = 1;
   private geo: Profile | null = null;
   private echoes: Echo[] = [];
@@ -176,7 +176,7 @@ export class AnatomyRenderer {
     // …and so does a screen much taller than it is wide (the head beside a sidebar): fitted to the
     // width, the head leaves no room in front of the mouth, and the words under the chin ran over the slots
     this.compact = w < 560 || w < h * 0.8;
-    const padX = 12, padT = this.compact ? 62 : 10, padB = this.compact ? 92 : 8;
+    const padX = 12, padT = this.compact ? 62 : 10, padB = this.compact ? SLOT_ROW : 8;
     this.scale = Math.max(1, Math.min((w - 2 * padX) / (HEAD.x1 - HEAD.x0), (h - padT - padB) / (HEAD.y1 - HEAD.y0)));
     // left-aligned when there is room to spare, so the readouts get the space in front of the face
     const spare = w - 2 * padX - (HEAD.x1 - HEAD.x0) * this.scale;

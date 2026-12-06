@@ -49,7 +49,7 @@ export function mouthWords(
   const t: Trail = { entries: [] };
   const trail = t.entries;
   let clock = 0;
-  return (ctx, r, m, f, a, { w, h, dt }) => {
+  return (ctx, r, m, f, a, { w, h, dt, bottom }) => {
     clock += dt;
     advanceTrail(t, now(), clock);
     if (!trail.length) return;
@@ -63,7 +63,16 @@ export function mouthWords(
     // below the neck, and fall away downwards
     const below = ahead < 60;
     const base = Math.max(26, Math.min(64, r.pxPerCm * 1.7));
-    const by = Math.min(h - 14, ly + r.pxPerCm * 18);
+    // ...and no lower than `bottom`: a narrow screen has its row of readouts under the head, and the
+    // word was written on top of them (a phone 320 px wide; any phone, for a word too long to fit in
+    // front of the mouth). One falling away goes behind that row, not across it
+    const by = Math.min(bottom - 14, ly + r.pxPerCm * 18);
+    ctx.save();
+    if (bottom < h) {
+      ctx.beginPath();
+      ctx.rect(0, 0, w, bottom);
+      ctx.clip();
+    }
     let newestUnder = below;
     for (const { word: wd, left } of trail) {
       const age = left === null ? 0 : clock - left;
@@ -85,6 +94,7 @@ export function mouthWords(
         label(ctx, text, Math.min(w - 8 - half, Math.max(8 + half, lx)), by + age * 120, { ...o, align: "center" });
       } else label(ctx, text, x0 + side * age * 240, ly + size * 0.36 - age * 200, { ...o, align: side > 0 ? "left" : "right" });
     }
+    ctx.restore();
     if (!newestUnder && trail[trail.length - 1].left === null) seg(ctx, lx + side * 10, ly, x0 - side * 10, ly, color, 1, { dash: [2, 5], alpha: 0.7 });
   };
 }

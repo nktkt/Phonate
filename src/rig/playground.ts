@@ -271,7 +271,7 @@ class Figure {
     const { head, model } = this.head;
     const frame = model.frame(artic);
     this.words(wordsContext, head.faceView(model, frame, artic, camera), model, frame, artic,
-      { w: innerWidth, h: innerHeight, dt });
+      { w: innerWidth, h: innerHeight, dt, bottom: innerHeight });
   }
 
   dispose(): void {

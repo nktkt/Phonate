@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { recording } from "../../song/record.ts";
 import { AnatomyRenderer, type FaceView, type HandleId, type Slot } from "../render/anatomy.ts";
+import { overlayBottom } from "../render/readouts.ts";
 import { Glow } from "../render/vector.ts";
 import { engine } from "../../audio/AudioEngine.ts";
 import { sameBody } from "../body.ts";
@@ -19,7 +20,7 @@ export type SlotsFn = (m: VoiceModel, a: HumanArtic, f: HumanFrame, formants: nu
 export type InfoFn = (m: VoiceModel, f: HumanFrame, tele: TelemetryMessage | null) => string[];
 
 /** drawn over the face each frame, before the glow (Sing and Speak write the words at the mouth) */
-export type OverlayFn = (ctx: CanvasRenderingContext2D, r: FaceView, m: VoiceModel, f: HumanFrame, a: HumanArtic, size: { w: number; h: number; dt: number }) => void;
+export type OverlayFn = (ctx: CanvasRenderingContext2D, r: FaceView, m: VoiceModel, f: HumanFrame, a: HumanArtic, size: { w: number; h: number; dt: number; bottom: number }) => void;
 
 /** the tract's length and mouth opening, then the live pitch and lungs */
 export const tractInfo: InfoFn = (_m, f, tele) => {
@@ -113,8 +114,9 @@ export function AnatomyView(props: { slots?: SlotsFn; info?: InfoFn; showFormant
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         cssScale(ctx, w, h);
         const view = clean ? { ...st.view, calipers: false, grid: false } : st.view;
-        r.draw(ctx, m, f, a, tele, view, { hover: hoverRef.current, drag: dragRef.current?.id ?? null, dt, formants: formantsRef.current && !clean ? formants : [], slots: clean ? [] : slotsRef.current(m, a, f, formants, tele), info: clean ? [] : info });
-        overlayRef.current?.(ctx, r, m, f, a, { w, h, dt });
+        const slots = clean ? [] : slotsRef.current(m, a, f, formants, tele);
+        r.draw(ctx, m, f, a, tele, view, { hover: hoverRef.current, drag: dragRef.current?.id ?? null, dt, formants: formantsRef.current && !clean ? formants : [], slots, info: clean ? [] : info });
+        overlayRef.current?.(ctx, r, m, f, a, { w, h, dt, bottom: overlayBottom(h, r.compact, slots.length > 0) });
         glow.apply(canvas, ctx, dpr);
       }
       raf = requestAnimationFrame(loop);

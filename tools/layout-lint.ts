@@ -506,6 +506,13 @@ async function main() {
           await page.setViewportSize({ width: 360, height: h });
           await check("speak (running), the score on a 360 px phone");
           await page.setViewportSize({ width: w, height: h });
+          // a word too long for the room in front of the mouth is written under the chin: on a phone
+          // that was on top of the readouts there (as every word was in a 320 px window)
+          const stop = page.getByRole("button", { name: /^Stop$/ });
+          if (await stop.count()) await stop.click();
+          await page.getByLabel("Text to speak").fill("extraordinarily extraordinarily extraordinarily");
+          await page.getByRole("button", { name: /^Speak$/ }).click();
+          await check("speak (running), a word too long for the mouth", 900);
         }
       }
       if (m === "bestiary") {

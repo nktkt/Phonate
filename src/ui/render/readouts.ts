@@ -26,6 +26,15 @@ export interface ReadoutLayout {
   slotY: number;
 }
 
+/** the height of the row of slots under the head on a narrow screen: the head stops above it */
+export const SLOT_ROW = 92;
+
+/**
+ * How far down the words written over the face may go: to the row of slots a narrow screen has
+ * under the head, and to the canvas's bottom where there is none
+ */
+export const overlayBottom = (h: number, compact: boolean, slots: boolean): number => (compact && slots ? h - SLOT_ROW : h);
+
 export function drawReadouts(ctx: CanvasRenderingContext2D, layout: ReadoutLayout, formants: number[], info: string[], slots: Slot[]): void {
   if (layout.compact) return drawReadoutsCompact(ctx, layout, formants, info, slots);
   const { w, h } = layout;
@@ -73,7 +82,7 @@ function drawReadoutsCompact(ctx: CanvasRenderingContext2D, layout: ReadoutLayou
   if (info.length > 2) label(ctx, info.slice(2).join("   "), 12, 50, { size: LABEL_MIN, color: TEXT.secondary, ls: 0.12 });
   const four = slots.slice(0, 4);
   if (!four.length) return;
-  const cw = (w - 24) / four.length, y0 = h - 82;
+  const cw = (w - 24) / four.length, y0 = h - SLOT_ROW + 10;
   const big = Math.max(16, Math.min(30, cw * 0.28));
   four.forEach((s, i) => {
     const cx = 12 + i * cw;
