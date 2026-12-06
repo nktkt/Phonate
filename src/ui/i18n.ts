@@ -1,5 +1,5 @@
 /**
- * The interface's language: Japanese or English. Strings are written in English where they are
+ * The interface's language: English or Japanese. Strings are written in English where they are
  * used and looked up by that text (`t("Sing")`), so the English is the source and the fallback,
  * and `locales/ja.ts` is the one table to keep. `{name}` in a string is filled from `vars`.
  *
@@ -15,8 +15,8 @@ import { ja } from "./locales/ja.ts";
 
 export type Locale = "ja" | "en";
 export const LOCALES: { value: Locale; label: string; name: string }[] = [
-  { value: "ja", label: "日本語", name: "日本語" },
   { value: "en", label: "EN", name: "English" },
+  { value: "ja", label: "日本語", name: "日本語" },
 ];
 
 const KEY = "xvocal.locale";
@@ -25,8 +25,8 @@ const TABLES: Record<Locale, Record<string, string> | null> = { ja, en: null };
 const isLocale = (v: unknown): v is Locale => v === "ja" || v === "en";
 
 /**
- * `?lang=` in the address (tests and links), then the last choice, then the browser: Japanese
- * unless the browser's first language is English. No window (bun's tests): English, the source.
+ * `?lang=` in the address (tests and links), then the last choice, then English: the source, and
+ * the default whatever the browser's language (Japanese is one click away, and is remembered).
  */
 function initial(): Locale {
   if (typeof window === "undefined") return "en";
@@ -36,10 +36,9 @@ function initial(): Locale {
     const k = window.localStorage.getItem(KEY);
     if (isLocale(k)) return k;
   } catch {
-    // storage can be blocked (private mode, a sandboxed webview): fall through to the browser's language
+    // storage can be blocked (private mode, a sandboxed webview): the default, then
   }
-  const first = (navigator.languages?.[0] ?? navigator.language ?? "").toLowerCase();
-  return first.startsWith("en") ? "en" : "ja";
+  return "en";
 }
 
 interface I18n {

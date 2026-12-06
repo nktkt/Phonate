@@ -15,9 +15,9 @@ MIT licensed), with the interface redesigned and shown in Japanese or English. T
   the modes, the voice type, the engine's load and each mode's main action; a top bar holds the
   search, the volume and the interface language; the screens are white cards. The drawings (the
   cutaway of the head, the spectrum and the rest) are redrawn on white.
-- **Japanese and English**: every string on screen switches between the two. The first visit
-  follows the browser (English if its first language is English, Japanese otherwise), and
-  `?lang=en` or `?lang=ja` picks one.
+- **English and Japanese**: every string on screen switches between the two. It starts in
+  English; the switch in the top bar, or `?lang=ja`, shows it in Japanese, and the choice is
+  remembered.
 - **Search**: press `/` to reach the search box and find a mode, a tune, a beat, a creature, a
   voice type or a display by name, in either language.
 - **Not included**: CHIMERA's plugin download page, its installer and its release workflow. The
@@ -47,7 +47,7 @@ state: pressure in the airway, airflow, the vocal folds, spectra and formants.
 - The interface can be in Japanese, but **Speak has no Japanese speech** (English, Turkish,
   Finnish and IPA only).
 - **Write Japanese lyrics in hiragana or katakana.** Kanji are read as Chinese.
-- In Japanese, Sing starts on さくら さくら, whose lyrics are kana.
+- Opened in Japanese, Sing starts on さくら さくら, whose lyrics are kana.
 - The translations are in one table: [src/ui/locales/ja.ts](src/ui/locales/ja.ts).
 
 ## Run it
@@ -105,7 +105,7 @@ language changed.
    ([docs/language-front-ends.md](docs/language-front-ends.md)).
 5. **The interface is a light dashboard**: a sidebar, a top bar, cards. The look within it can
    still evolve.
-6. **The interface is in Japanese and English**: every string on screen goes through the
+6. **The interface is in English and Japanese**: every string on screen goes through the
    translation table.
 7. **Nothing copyrighted in git**; MIT; a deterministic, real-time-safe engine.
 8. **The 3D head can be worn by a body** ([docs/rig.md](docs/rig.md)): a small library, not
